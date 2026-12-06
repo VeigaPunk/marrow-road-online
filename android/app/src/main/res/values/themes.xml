@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources xmlns:tools="http://schemas.android.com/tools">
+    <color name="soil">#FF1D140D</color>
+    <color name="grass">#FF8FBF5A</color>
+    <color name="leaf">#FF5FAE3E</color>
+    <color name="gold">#FFF2C230</color>
+
+    <!-- Dark from the first frame: the window shows the page's soil colour until the game paints. -->
+    <style name="Theme.MarrowRoad" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/soil</item>
+        <item name="android:colorBackground">@color/soil</item>
+        <item name="android:colorPrimary">@color/leaf</item>
+        <item name="android:colorAccent">@color/gold</item>
+        <item name="android:statusBarColor">@color/soil</item>
+        <item name="android:navigationBarColor">@color/soil</item>
+        <item name="android:windowFullscreen">true</item>
+        <item name="android:windowDrawsSystemBarBackgrounds">true</item>
+        <item name="android:windowLayoutInDisplayCutoutMode" tools:targetApi="28">shortEdges</item>
+    </style>
+</resources>

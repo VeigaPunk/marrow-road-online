@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp"
+    android:viewportWidth="108" android:viewportHeight="108">
+    <!-- Fair-meadow grass with the road bending through it, ink edges (design/style.md). -->
+    <path android:pathData="M0,0 H108 V108 H0 Z" android:fillColor="#FF8FBF5A" />
+    <path android:pathData="M-8,34 C24,30 34,50 50,62 C66,74 84,80 116,76" android:strokeColor="#FF2B1D14" android:strokeWidth="27" android:strokeLineCap="round" android:strokeLineJoin="round" />
+    <path android:pathData="M-8,34 C24,30 34,50 50,62 C66,74 84,80 116,76" android:strokeColor="#FFD9B77A" android:strokeWidth="22" android:strokeLineCap="round" android:strokeLineJoin="round" />
+    <path android:pathData="M-8,38 C22,35 32,54 48,66" android:strokeColor="#FFC49A5C" android:strokeWidth="3" android:strokeLineCap="round" />
+    <path android:pathData="M70,82 C84,86 98,85 116,82" android:strokeColor="#FFC49A5C" android:strokeWidth="3" android:strokeLineCap="round" />
+    <path android:pathData="M18,72 l2,-6 l2,6 M24,73 l2,-5 l2,5 M80,22 l2,-6 l2,6 M86,23 l2,-5 l2,5 M62,96 l2,-6 l2,6 M30,14 l2,-5 l2,5" android:strokeColor="#FF5F9A3A" android:strokeWidth="1.6" android:strokeLineCap="round" android:strokeLineJoin="round" />
+</vector>

@@ -1,0 +1,182 @@
+[
+  {
+    "fromTick": 1,
+    "toTick": 201,
+    "action": {
+      "type": "build",
+      "plot": 0,
+      "tower": "pea"
+    }
+  },
+  {
+    "fromTick": 1,
+    "toTick": 201,
+    "action": {
+      "type": "build",
+      "plot": 3,
+      "tower": "pea"
+    }
+  },
+  {
+    "fromTick": 1,
+    "toTick": 201,
+    "action": {
+      "type": "build",
+      "plot": 5,
+      "tower": "pea"
+    }
+  },
+  {
+    "fromTick": 1,
+    "toTick": 201,
+    "action": {
+      "type": "build",
+      "plot": 7,
+      "tower": "pea"
+    }
+  },
+  {
+    "fromTick": 352,
+    "toTick": 621,
+    "action": {
+      "type": "build",
+      "plot": 4,
+      "tower": "pea"
+    }
+  },
+  {
+    "fromTick": 352,
+    "toTick": 621,
+    "action": {
+      "type": "build",
+      "plot": 10,
+      "tower": "pea"
+    }
+  },
+  {
+    "fromTick": 740,
+    "toTick": 1020,
+    "action": {
+      "type": "build",
+      "plot": 6,
+      "tower": "pea"
+    }
+  },
+  {
+    "fromTick": 740,
+    "toTick": 1020,
+    "action": {
+      "type": "build",
+      "plot": 9,
+      "tower": "pea"
+    }
+  },
+  {
+    "fromTick": 1543,
+    "toTick": 1823,
+    "action": {
+      "type": "upgrade",
+      "plot": 0,
+      "level": 2
+    }
+  },
+  {
+    "fromTick": 1918,
+    "toTick": 2402,
+    "action": {
+      "type": "upgrade",
+      "plot": 3,
+      "level": 2
+    }
+  },
+  {
+    "fromTick": 2328,
+    "toTick": 2624,
+    "action": {
+      "type": "upgrade",
+      "plot": 0,
+      "level": 3
+    }
+  },
+  {
+    "fromTick": 3027,
+    "toTick": 4508,
+    "action": {
+      "type": "specialize",
+      "plot": 0,
+      "spec": "volley"
+    }
+  },
+  {
+    "fromTick": 3032,
+    "toTick": 3902,
+    "action": {
+      "type": "upgrade",
+      "plot": 3,
+      "level": 3
+    }
+  },
+  {
+    "fromTick": 2037,
+    "toTick": 2967,
+    "action": {
+      "type": "upgrade",
+      "plot": 5,
+      "level": 2
+    }
+  },
+  {
+    "fromTick": 3622,
+    "toTick": 4512,
+    "action": {
+      "type": "upgrade",
+      "plot": 5,
+      "level": 3
+    }
+  },
+  {
+    "fromTick": 2624,
+    "toTick": 3608,
+    "action": {
+      "type": "upgrade",
+      "plot": 7,
+      "level": 2
+    }
+  },
+  {
+    "fromTick": 3624,
+    "toTick": 4335,
+    "action": {
+      "type": "upgrade",
+      "plot": 4,
+      "level": 2
+    }
+  },
+  {
+    "fromTick": 4066,
+    "toTick": 5011,
+    "action": {
+      "type": "upgrade",
+      "plot": 10,
+      "level": 2
+    }
+  },
+  {
+    "fromTick": 4637,
+    "toTick": 4915,
+    "action": {
+      "type": "upgrade",
+      "plot": 6,
+      "level": 2
+    }
+  },
+  {
+    "fromTick": 4885,
+    "toTick": 5169,
+    "action": {
+      "type": "upgrade",
+      "plot": 9,
+      "level": 2
+    }
+  }
+]

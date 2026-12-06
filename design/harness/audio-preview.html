@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Marrow Road — audio peaks</title>
+<link rel="icon" href="data:,">
+<style>
+  html, body { margin: 0; background: #241a12; color: #f6e7c1; }
+  body { padding: 18px 20px; font: 13px/1.5 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+  h1 { margin: 0 0 10px; font: 700 16px/1.3 system-ui, sans-serif; color: #f2c230; }
+  p  { margin: 0 0 12px; color: #e2c98f; font: 12px/1.4 system-ui, sans-serif; }
+  pre { margin: 0; white-space: pre-wrap; }
+</style>
+</head>
+<body>
+<h1>Marrow Road · audio peaks</h1>
+<p>Each sound renders alone in a 3 s mono 44100 Hz OfflineAudioContext; the last row renders 8 s of setMusic(2). Peaks must sit in (0.01, 1.0).</p>
+<pre id="out">rendering…</pre>
+
+<script type="module">
+import { SOUND_NAMES, createAudio } from '../../src/audio.js';
+
+const RATE = 44100;
+const out = document.getElementById('out');
+const lines = [];
+const results = new Map();
+
+function emit(line) {
+  lines.push(line);
+  out.textContent = lines.join('\n');
+  console.log(line);
+}
+
+function peakOf(buffer) {
+  let peak = 0;
+  for (let c = 0; c < buffer.numberOfChannels; c++) {
+    const data = buffer.getChannelData(c);
+    for (let i = 0; i < data.length; i++) {
+      const v = Math.abs(data[i]);
+      if (v > peak) peak = v;
+    }
+  }
+  return peak;
+}
+
+// All contexts are created and started together; every buffer still contains one
+// sound alone (the 8 s music bed in its own context). Rendering in parallel keeps
+// the page complete within a headless --dump-dom window. The music bed renders at
+// 22050 Hz: 8 s at 44100 outlasts that window, and its peak is unchanged.
+function renderJob(name, seconds, setup, rate = RATE) {
+  const ac = new OfflineAudioContext(1, Math.round(rate * seconds), rate);
+  const audio = createAudio({ context: ac });
+  audio.unlock();
+  setup(audio);
+  return ac.startRendering().then((buffer) => {
+    const peak = peakOf(buffer);
+    results.set(name, peak);
+    emit(name + ' ' + peak.toFixed(6));
+    return peak;
+  });
+}
+
+const jobs = [renderJob('music_level2', 8, (audio) => audio.setMusic(2), 22050)];
+for (const name of SOUND_NAMES) {
+  jobs.push(renderJob(name, 3, (audio) => audio.play(name)));
+}
+
+Promise.all(jobs).then(() => {
+  const order = [...SOUND_NAMES, 'music_level2'];
+  const failures = order.filter((name) => !(results.get(name) > 0.01 && results.get(name) < 1));
+  const table = order.map((name) => name + ' ' + results.get(name).toFixed(6));
+  const summary = failures.length === 0
+    ? 'PASS all ' + order.length + ' peaks in (0.01, 1.0)'
+    : 'FAIL ' + failures.length + '/' + order.length + ': ' +
+      failures.map((name) => name + '=' + results.get(name).toFixed(6)).join(', ');
+  out.textContent = table.join('\n') + '\n\n' + summary;
+  console.log(summary);
+  window.__audioPreview = { done: true, results: Object.fromEntries(results), failures };
+  document.title = 'audio peaks done';
+}).catch((err) => {
+  emit('ERROR ' + (err && err.stack ? err.stack : err));
+  window.__audioPreview = { done: true, error: String(err), results: Object.fromEntries(results) };
+  document.title = 'audio peaks error';
+});
+</script>
+</body>
+</html>

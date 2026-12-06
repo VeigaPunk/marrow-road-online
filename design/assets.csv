@@ -1,0 +1,13 @@
+asset,role,source,provider,license,cost,status,fallback,notes
+world art (road map plots fair),ground,src/render.js,procedural (user scope),original,0,shipped,n/a,Canvas 2D vector; brief locks pure code for first build
+towers (4 kinds x 3 levels x 2 specs),hero,src/render.js,procedural (user scope),original,0,shipped,n/a,
+pests (7 kinds + husk layers + boss),hero,src/render.js,procedural (user scope),original,0,shipped,n/a,
+guards and rally flags,hero,src/render.js,procedural (user scope),original,0,shipped,n/a,
+particles coins rain pops,signal,src/fx.js,procedural (user scope),original,0,shipped,n/a,
+interface (HUD radial menus cards screens),signal,client.js + src/ui.js + style.css,procedural (user scope),original,0,shipped,n/a,
+all sound effects (33),sfx,src/audio.js,procedural (user scope),original,0,shipped,n/a,Web Audio synthesis; loadSample() hook ready for optional generated hero sounds
+looping tune + wave-10 layer + boss layer,music,src/audio.js,procedural (user scope),original,0,shipped,n/a,Web Audio look-ahead scheduler
+cover,share,assets/cover.png,openmotion_game_capture_cover,original,0,shipped,n/a,headless capture of a wave-14 battle; kept in the OpenGame workspace only (not in this repository or the app)
+Android launcher icon (marrow on the road),icon,android/app/src/main/res/drawable/ic_launcher_*.xml,hand-written vector,original,0,shipped,n/a,adaptive icon with a monochrome layer; drawn for the Android app
+Android download page,page,app/index.html + app/app.css,hand-written,original,0,shipped,n/a,site only; not in the app and not synced to the workspace
+ElevenLabs hero sounds and music loops,sfx/music,,elevenlabs,,0,not made,synth in src/audio.js,optional second step in the brief; not called in this build

@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp"
+    android:viewportWidth="108" android:viewportHeight="108">
+    <!-- A prize marrow lying on the road: striped green body, ink outline, two-tone shading, one hard highlight
+         and a woody stem, the game's harvest-fair style (design/style.md). Kept inside the 66dp safe zone. -->
+    <group android:rotation="-24" android:pivotX="54" android:pivotY="55">
+        <path android:pathData="M27,60 A27,13 0 1 0 81,60 A27,13 0 1 0 27,60 Z" android:fillColor="#FF2B1D14" android:fillAlpha="0.35" />
+        <group>
+            <clip-path android:pathData="M27,55 A27,14 0 1 0 81,55 A27,14 0 1 0 27,55 Z" />
+            <path android:pathData="M20,30 H90 V80 H20 Z" android:fillColor="#FF4F8A2E" />
+            <path android:pathData="M28,48 Q54,40 80,48" android:strokeColor="#FF8CC152" android:strokeWidth="3.2" android:strokeLineCap="round" />
+            <path android:pathData="M27,56 Q54,49 81,56" android:strokeColor="#FF8CC152" android:strokeWidth="3.2" android:strokeLineCap="round" />
+            <path android:pathData="M30,63 Q54,58 78,63" android:strokeColor="#FF8CC152" android:strokeWidth="2.6" android:strokeLineCap="round" />
+            <path android:pathData="M20,60 Q54,72 90,60 V80 H20 Z" android:fillColor="#FF3B6B21" />
+            <path android:pathData="M35,47 Q43,43 52,43" android:strokeColor="#FFF6FBEA" android:strokeWidth="2.6" android:strokeLineCap="round" />
+        </group>
+        <path android:pathData="M27,55 A27,14 0 1 0 81,55 A27,14 0 1 0 27,55 Z" android:strokeColor="#FF2B1D14" android:strokeWidth="2.6" />
+        <path android:pathData="M79,52 L87,48 Q90,49 89,52 L82,58 Z" android:fillColor="#FF8A5A33" android:strokeColor="#FF2B1D14" android:strokeWidth="2.2" android:strokeLineJoin="round" />
+        <path android:pathData="M29,55 A1.8,1.8 0 1 0 32.6,55 A1.8,1.8 0 1 0 29,55 Z" android:fillColor="#FF2B1D14" />
+    </group>
+    <!-- a first-prize rosette pinned to it -->
+    <path android:pathData="M60,38 L57,50 L61,47 L64,51 L65,39 Z" android:fillColor="#FFD0453A" android:strokeColor="#FF2B1D14" android:strokeWidth="1.6" android:strokeLineJoin="round" />
+    <path android:pathData="M56.5,35 A6.5,6.5 0 1 0 69.5,35 A6.5,6.5 0 1 0 56.5,35 Z" android:fillColor="#FFF2C230" android:strokeColor="#FF2B1D14" android:strokeWidth="2" />
+    <path android:pathData="M60,35 A3,3 0 1 0 66,35 A3,3 0 1 0 60,35 Z" android:fillColor="#FFD0453A" />
+</vector>

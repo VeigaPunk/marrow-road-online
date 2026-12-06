@@ -1,0 +1,240 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Marrow Road — render preview</title>
+<style>
+  html, body { margin: 0; padding: 0; background: #2b1d14; overflow: hidden; }
+  canvas { display: block; }
+  #err { display: none; position: fixed; left: 8px; top: 8px; max-width: 940px; max-height: 400px; overflow: auto;
+    background: #d0453a; color: #fff; font: 700 12px/1.4 system-ui, sans-serif; padding: 8px 10px; border-radius: 6px;
+    white-space: pre-wrap; z-index: 9; }
+</style>
+</head>
+<body>
+<canvas id="game" width="960" height="620"></canvas>
+<div id="err"></div>
+<script type="module">
+import { createRenderer } from '../../src/render.js';
+
+window.addEventListener('error', ev => {
+  const el = document.getElementById('err');
+  el.style.display = 'block';
+  el.textContent = String(ev.message || ev.error || 'unknown error');
+});
+
+// ---------- fixed geometry from design/contract.md ----------
+const ROAD = [[-30,110],[200,110],[260,170],[260,300],[320,380],[470,390],[540,330],[540,200],[600,140],[740,140],[800,200],[800,330],[860,400],[990,400]];
+const PLOTS = [[110,175],[330,110],[190,230],[340,280],[400,460],[440,300],[610,260],[470,170],[670,72],[690,230],[880,260],[230,400]];
+const HW = 22, PR = 26;
+
+const segs = [];
+let roadLength = 0;
+for (let i = 0; i < ROAD.length - 1; i++) {
+  const ax = ROAD[i][0], ay = ROAD[i][1], dx = ROAD[i + 1][0] - ax, dy = ROAD[i + 1][1] - ay;
+  const len = Math.hypot(dx, dy);
+  segs.push({ ax, ay, dx, dy, len, angle: Math.atan2(dy, dx), start: roadLength });
+  roadLength += len;
+}
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+function roadAt(d) {
+  d = clamp(d, 0, roadLength);
+  for (let i = 0; i < segs.length; i++) {
+    const s = segs[i];
+    if (d <= s.start + s.len || i === segs.length - 1) {
+      const t = s.len > 0 ? (d - s.start) / s.len : 0;
+      return { x: s.ax + s.dx * t, y: s.ay + s.dy * t, angle: s.angle };
+    }
+  }
+  return { x: 0, y: 0, angle: 0 };
+}
+function onRoad(d, lane) {
+  const p = roadAt(d);
+  const nx = -Math.sin(p.angle), ny = Math.cos(p.angle);
+  return { x: p.x + nx * lane, y: p.y + ny * lane, angle: p.angle, d };
+}
+function nearestRoad(x, y) {
+  let best = Infinity, out = { x, y, angle: 0 };
+  for (const s of segs) {
+    const t = clamp(((x - s.ax) * s.dx + (y - s.ay) * s.dy) / (s.len * s.len || 1), 0, 1);
+    const px = s.ax + s.dx * t, py = s.ay + s.dy * t;
+    const dd = (x - px) ** 2 + (y - py) ** 2;
+    if (dd < best) { best = dd; out = { x: px, y: py, angle: s.angle }; }
+  }
+  return out;
+}
+
+const S = {
+  stage: { w: 960, h: 540 },
+  road: ROAD,
+  roadHalfWidth: HW,
+  roadLength,
+  plots: PLOTS.map(([x, y]) => ({ x, y })),
+  plotRadius: PR,
+  entry: { x: 14, y: 110 },
+  fair: { x: 920, y: 420 },
+  rallyRange: 110,
+  towers: {},
+  enemies: {},
+  abilities: {},
+};
+
+const R = createRenderer();
+const canvas = document.getElementById('game');
+const g = canvas.getContext('2d');
+const bg = document.createElement('canvas');
+bg.width = 960; bg.height = 540;
+R.drawBackground(bg.getContext('2d'), S);
+g.drawImage(bg, 0, 0);
+
+// ---------- fake scene ----------
+function makeTower(plot, kind, level, spec, x, y, fireK = 0, anim = null) {
+  const near = nearestRoad(x, y);
+  return {
+    t: {
+      plot, kind, level, spec: spec || null, spent: 0, rally: null,
+      nextFireTick: 0, lastFireTick: 0, aim: Math.atan2(near.y - y, near.x - x), builtTick: 0,
+    },
+    x, y, anim, fireK,
+  };
+}
+const towerDefs = [
+  [0, 'scarecrow', 1, null],
+  [1, 'scarecrow', 2, null],
+  [2, 'scarecrow', 3, null],
+  [3, 'scarecrow', 4, 'veterans'],
+  [4, 'scarecrow', 4, 'crowkeeper'],
+  [5, 'pea', 1, null],
+  [6, 'pea', 2, null],
+  [7, 'pea', 3, null],
+  [8, 'lantern', 1, null],
+  [9, 'lantern', 2, null],
+  [10, 'lantern', 3, null],
+  [11, 'mortar', 1, null],
+];
+const towers = towerDefs.map(([plot, kind, level, spec]) => makeTower(plot, kind, level, spec, PLOTS[plot][0], PLOTS[plot][1], plot === 5 ? 0.55 : 0));
+const extraTowers = [
+  [95, 62, 'pea', 4, 'volley'],
+  [430, 58, 'pea', 4, 'sniper'],
+  [548, 84, 'lantern', 4, 'chain'],
+  [900, 72, 'lantern', 4, 'glow'],
+  [58, 312, 'mortar', 2, null],
+  [540, 476, 'mortar', 3, null],
+  [700, 486, 'mortar', 4, 'cluster'],
+  [760, 452, 'mortar', 4, 'sticky'],
+];
+for (const [x, y, kind, level, spec] of extraTowers) towers.push(makeTower(-1, kind, level, spec, x, y));
+const occupied = new Set(towerDefs.map(d => d[0]));
+
+const tick = 420;
+function makeEnemy(id, kind, layer, d, lane, hp, maxHp, extra = {}) {
+  const p = onRoad(d, lane);
+  const e = {
+    id, kind, layer, hp, maxHp, d, lane, x: p.x, y: p.y, angle: p.angle,
+    speed: 50, flying: false, burrowed: false, armour: 0, slowUntil: 0,
+    blockedBy: null, segments: 0, wave: 10,
+  };
+  Object.assign(e, extra);
+  return { e, x: p.x, y: p.y, flash: 0 };
+}
+const enemies = [
+  makeEnemy(11, 'beetle', 0, 180, 8, 40, 40),
+  makeEnemy(12, 'aphid', 0, 330, -9, 12, 12),
+  makeEnemy(13, 'snail', 0, 470, 7, 60, 120, { armour: 0.6, slowUntil: tick + 60 }),
+  makeEnemy(14, 'gnat', 0, 620, -8, 30, 30, { flying: true }),
+  makeEnemy(15, 'mole', 0, 760, 2, 90, 90, { burrowed: true }),
+  makeEnemy(16, 'mole', 0, 840, 10, 90, 90),
+  makeEnemy(17, 'husk', 3, 960, -7, 70, 110, { armour: 0.3 }),
+  makeEnemy(18, 'husk', 2, 1030, 7, 50, 70, { armour: 0.15 }),
+  makeEnemy(19, 'husk', 1, 1080, -10, 20, 35),
+  makeEnemy(20, 'caterpillar', 0, 1310, 0, 3000, 4000, { armour: 0.3, segments: 7 }),
+  makeEnemy(21, 'beetle', 0, 700, -14, 22, 40),
+];
+enemies[10].flash = 0.7;
+
+const guardDefs = [
+  [101, 0, 0, 120, -9, 30, 60, 21],
+  [102, 0, 1, 146, 8, 45, 60, null],
+  [103, 0, 2, 172, -2, 60, 60, null],
+];
+const guards = guardDefs.map(([id, plot, slot, d, lane, hp, maxHp, engaged]) => {
+  const p = onRoad(d, lane);
+  return {
+    gd: { id, plot, slot, x: p.x, y: p.y, hp, maxHp, alive: true, respawnTick: 0, engaged, expiresTick: null },
+    x: p.x, y: p.y, flash: id === 101 ? 0.5 : 0,
+  };
+});
+
+function proj(id, kind, plot, from, to, k, targetId, dmgType) {
+  return {
+    p: {
+      id, kind, plot, fromX: from.x, fromY: from.y, toX: to.x, toY: to.y,
+      targetId, fireTick: 0, hitTick: 6, dmgType,
+    },
+    x: from.x + (to.x - from.x) * k,
+    y: from.y + (to.y - from.y) * k,
+    k,
+  };
+}
+const eBy = id => enemies.find(it => it.e.id === id);
+const tByPlot = plot => towers.find(it => it.t.plot === plot);
+const P = (plot) => ({ x: tByPlot(plot).x, y: tByPlot(plot).y });
+const projectiles = [
+  proj(201, 'pea', 5, P(5), { x: eBy(21).x, y: eBy(21).y }, 0.5, 21, 'physical'),
+  proj(202, 'snipe', 7, P(7), { x: eBy(13).x, y: eBy(13).y }, 0.34, 13, 'physical'),
+  proj(203, 'bolt', 9, P(9), { x: eBy(17).x, y: eBy(17).y }, 0.6, 17, 'magic'),
+  proj(204, 'chain', -1, { x: 548, y: 84 }, { x: eBy(14).x, y: eBy(14).y }, 0.5, 14, 'magic'),
+  proj(205, 'crow', 4, P(4), { x: eBy(19).x, y: eBy(19).y }, 0.42, 19, 'physical'),
+  proj(206, 'shell', 11, P(11), onRoad(760, 0), 0.46, null, 'splash'),
+  proj(207, 'seed', -1, { x: 700, y: 486 }, onRoad(1030, 0), 0.68, null, 'splash'),
+];
+
+const zones = [
+  { id: 301, kind: 'syrup', x: onRoad(1050, 0).x, y: onRoad(1050, 0).y, r: 50, untilTick: 900 },
+  { id: 302, kind: 'rain', x: onRoad(700, 0).x, y: onRoad(700, 0).y, r: 75, untilTick: 900 },
+];
+
+const rallyA = nearestRoad(PLOTS[3][0], PLOTS[3][1]);
+const rallyB = nearestRoad(PLOTS[0][0], PLOTS[0][1]);
+const flags = [
+  { plot: 3, x: rallyA.x, y: rallyA.y, active: true },
+  { plot: 0, x: rallyB.x, y: rallyB.y, active: false },
+];
+
+const scene = {
+  plots: PLOTS.map(([x, y], i) => ({ i, x, y, hover: i === 11, selected: i === 3, occupied: occupied.has(i) })),
+  towers,
+  enemies,
+  guards,
+  projectiles,
+  zones,
+  flags,
+};
+const view = { tick, zones, static: S, phase: 'playing' };
+
+R.drawWorld(g, view, scene, 3.7);
+
+// ---------- icon strip: every drawIcon kind ----------
+const row1 = ['scarecrow', 'pea', 'lantern', 'mortar', 'veterans', 'crowkeeper', 'volley', 'sniper', 'chain', 'glow', 'cluster', 'sticky'];
+const row2 = ['beetle', 'aphid', 'snail', 'gnat', 'mole', 'husk', 'caterpillar', 'husk3', 'husk2', 'husk1', 'downpour', 'hands', 'coin', 'life'];
+g.fillStyle = '#e2c98f'; g.fillRect(0, 540, 960, 80);
+g.fillStyle = '#2b1d14'; g.fillRect(0, 540, 960, 3);
+g.textAlign = 'center'; g.textBaseline = 'middle';
+g.font = '700 7.5px "Trebuchet MS", Verdana, system-ui, sans-serif';
+function stripRow(kinds, y, size, labelY) {
+  const cw = 960 / kinds.length;
+  kinds.forEach((k, i) => {
+    const x = cw * i + cw / 2;
+    R.drawIcon(g, k, x, y, size);
+    g.fillStyle = '#2b1d14';
+    g.fillText(k, x, labelY);
+  });
+}
+stripRow(row1, 560, 25, 577);
+stripRow(row2, 594, 23, 613);
+
+window.__preview = { S, scene, roadLength };
+document.title = 'Marrow Road — render preview ready';
+</script>
+</body>
+</html>

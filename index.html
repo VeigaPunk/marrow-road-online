@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>Marrow Road</title><link rel="icon" href="data:,">
+<link rel="stylesheet" href="./style.css"></head>
+<body>
+<div id="stage">
+  <canvas id="game" tabindex="0" role="application" aria-label="Marrow Road battlefield" aria-describedby="kbd-help"></canvas>
+  <p id="kbd-help" class="sr-only">Keyboard: Tab or the arrow keys pick a build plot, Enter opens it, the arrow keys pick an action and Enter takes it, Escape closes. 1 and 2 cast abilities: aim with the arrow keys, Enter to cast. N calls the next wave, F toggles 2x speed, Space pauses, M mutes.</p>
+  <div id="sr" class="sr-only" role="status" aria-live="polite"></div>
+  <div id="ui-layer">
+
+  <section id="loader" class="screen">
+    <div class="panel slim">
+      <h2>Marrow Road</h2>
+      <div class="bar"><i id="loader-fill"></i></div>
+      <p id="loader-tip">Raking the road…</p>
+    </div>
+  </section>
+
+  <section id="title" class="screen" hidden>
+    <div class="panel title-panel">
+      <p class="kicker">A harvest-fair defence</p>
+      <h1 id="title-name">Marrow Road</h1>
+      <p id="title-tag" class="tag"></p>
+      <div class="row">
+        <button id="start" class="btn big">Play</button>
+        <button id="how-open" class="btn">How to Play</button>
+      </div>
+      <p id="title-best" class="best"></p>
+    </div>
+    <a id="app-link" class="app-link" href="app/" hidden>Android app</a>
+  </section>
+
+  <section id="how" class="screen" hidden>
+    <div class="panel how-panel">
+      <h2>How to Play</h2>
+      <ul id="how-list"></ul>
+      <div id="how-towers" class="tower-row"></div>
+      <div class="row"><button id="how-back" class="btn">Back</button><button id="how-play" class="btn big">Play</button></div>
+    </div>
+  </section>
+
+  <section id="paused" class="screen dim" hidden>
+    <div class="panel slim">
+      <h2>Paused</h2>
+      <div class="col">
+        <button id="resume" class="btn big">Resume</button>
+        <button id="pause-restart" class="btn">Restart</button>
+        <button id="pause-menu" class="btn">Main menu</button>
+        <button id="opt-shake" class="btn small" aria-pressed="true">Screen shake: on</button>
+      </div>
+      <dl class="keys" aria-label="Keyboard shortcuts">
+        <dt>Tab / arrows</dt><dd>pick a plot</dd><dt>Enter</dt><dd>open, buy, cast</dd>
+        <dt>1 / 2</dt><dd>Downpour / Helping Hands</dd><dt>Esc</dt><dd>back</dd>
+        <dt>N</dt><dd>call next wave</dd><dt>F</dt><dd>2x speed</dd>
+        <dt>Space</dt><dd>pause</dd><dt>M</dt><dd>mute</dd>
+      </dl>
+    </div>
+  </section>
+
+  <section id="result" class="screen dim" hidden>
+    <div class="panel result-panel">
+      <h2 id="result-title"></h2>
+      <div id="stars" class="stars"><span></span><span></span><span></span></div>
+      <p id="result-line" class="tag"></p>
+      <dl id="result-stats"></dl>
+      <p id="result-best" class="best"></p>
+      <div class="row"><button id="again" class="btn big">Play again</button><button id="result-menu" class="btn">Main menu</button></div>
+    </div>
+  </section>
+
+  <button id="mute" class="corner-mute" aria-label="Mute sound" aria-pressed="false" title="Mute (M)"></button>
+  </div>
+</div>
+<p id="rotate-hint" aria-hidden="true"><i></i>Turn your phone sideways for a bigger road</p>
+<script type="module" src="./client.js"></script>
+</body></html>

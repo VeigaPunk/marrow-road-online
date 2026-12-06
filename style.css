@@ -1,0 +1,96 @@
+/* Marrow Road — fixed 960x540 stage, scaled and letterboxed. Palette from design/style.md. */
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;overflow:hidden;background:#1d140d;color:#2b1d14;
+  font:700 16px/1.25 "Trebuchet MS","Verdana",system-ui,sans-serif;touch-action:none;user-select:none;-webkit-user-select:none;
+  -webkit-tap-highlight-color:transparent}
+/* The stage is sized in real pixels (no transform) so the canvas keeps a plain box; DOM screens live in
+   #ui-layer, a 960x540 layer scaled to match. */
+#stage{position:fixed;left:0;top:0;width:960px;height:540px;overflow:hidden;background:#8fbf5a}
+#game{position:absolute;left:0;top:0;width:100%;height:100%;display:block;cursor:default}
+/* keyboard focus is drawn on the battlefield itself (plot ring, menu item, cursor), not as a box outline */
+#game:focus{outline:none}
+.sr-only{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
+#ui-layer{position:absolute;left:0;top:0;width:960px;height:540px;transform-origin:0 0;pointer-events:none}
+#ui-layer>*{pointer-events:auto}
+#ui-layer>.screen[hidden]{display:none}
+#game.pointer{cursor:pointer}
+#game.target{cursor:crosshair}
+#game.grab{cursor:grabbing}
+
+.screen{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;z-index:5}
+.screen[hidden]{display:none}
+.screen.dim{background:#2b1d1466}
+.screen:not([hidden]) .panel{animation:panelIn .18s cubic-bezier(.34,1.56,.64,1) both}
+@keyframes panelIn{from{transform:scale(.86);opacity:0}to{transform:none;opacity:1}}
+
+.panel{background:#f6e7c1;border:4px solid #2b1d14;border-radius:18px;box-shadow:0 6px 0 #2b1d14,0 14px 30px #0006;
+  padding:20px 28px;text-align:center;min-width:300px;max-width:640px}
+.panel.slim{min-width:280px}
+.panel h1{margin:0;font-size:54px;letter-spacing:1px;color:#d0453a;-webkit-text-stroke:2px #2b1d14;text-shadow:0 4px 0 #2b1d14;line-height:1}
+.panel h2{margin:0 0 12px;font-size:30px;color:#8a5a33}
+.kicker{margin:0 0 6px;font-size:13px;letter-spacing:3px;text-transform:uppercase;color:#8a5a33}
+.tag{margin:10px 0 16px;font-weight:600;color:#4a3424}
+.best{margin:12px 0 0;font-size:14px;color:#8a5a33;min-height:18px}
+.row{display:flex;gap:12px;justify-content:center;align-items:center;margin-top:6px}
+.col{display:flex;flex-direction:column;gap:10px;align-items:center}
+.btn.small{font-size:14px;padding:8px 14px;min-width:0;box-shadow:0 3px 0 #2b1d14}
+.btn:disabled{opacity:.6;cursor:default;transform:none}
+.keys{display:grid;grid-template-columns:auto auto auto auto;gap:3px 10px;margin:14px 0 0;font-size:12px;text-align:left;align-items:baseline}
+.keys dt{justify-self:end;background:#e2c98f;border:2px solid #2b1d14;border-radius:6px;padding:1px 6px;font-size:11px;font-weight:800}
+.keys dd{margin:0;color:#4a3424;font-weight:600}
+#loader.failed #loader-tip{color:#d0453a;max-width:300px;margin:0 auto}
+
+.btn{font-family:inherit;font-weight:800;font-size:17px;line-height:1;color:#2b1d14;background:#e2c98f;border:3px solid #2b1d14;border-radius:12px;
+  padding:11px 20px;min-width:130px;cursor:pointer;box-shadow:0 4px 0 #2b1d14;transition:transform .08s ease,box-shadow .08s ease,background .12s}
+.btn:hover{background:#f2d89e;transform:translateY(-1px)}
+.btn:active{transform:translateY(3px);box-shadow:0 1px 0 #2b1d14}
+.btn.big{background:#5fae3e;color:#fffbe8;-webkit-text-stroke:.5px #2b1d14;font-size:20px;min-width:160px}
+.btn.big:hover{background:#6fc24a}
+.btn:focus-visible{outline:3px solid #f2c230;outline-offset:2px}
+
+.bar{width:260px;height:18px;border:3px solid #2b1d14;border-radius:10px;background:#e2c98f;overflow:hidden;margin:4px auto 10px}
+.bar i{display:block;height:100%;width:0;background:#f2c230;transition:width .08s linear}
+#loader-tip{margin:0;font-size:13px;color:#8a5a33}
+
+.how-panel{max-width:620px;padding:16px 26px}
+.how-panel ul{margin:0 0 10px;padding:0;list-style:none;text-align:left;font-weight:600;font-size:15px}
+.how-panel li{padding:4px 0 4px 26px;position:relative}
+.how-panel li::before{content:"";position:absolute;left:4px;top:9px;width:12px;height:12px;border-radius:50%;background:#5fae3e;border:2px solid #2b1d14}
+.tower-row{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:6px 0 12px}
+.tower-row div{background:#e2c98f;border:2px solid #2b1d14;border-radius:10px;padding:6px 4px;font-size:12px;font-weight:600}
+.tower-row b{display:block;font-size:13px;margin-top:2px}
+.tower-row canvas{width:44px;height:44px;display:block;margin:0 auto}
+
+.result-panel{min-width:380px}
+.stars{display:flex;gap:10px;justify-content:center;margin:2px 0 4px}
+.stars span{width:54px;height:54px;background:#cbb98d;border:none;
+  clip-path:polygon(50% 0,61% 35%,98% 35%,68% 57%,79% 91%,50% 70%,21% 91%,32% 57%,2% 35%,39% 35%);
+  transform:scale(.9)}
+.stars span.on{background:#f2c230;animation:starPop .32s cubic-bezier(.34,1.56,.64,1) both}
+@keyframes starPop{from{transform:scale(0) rotate(-40deg)}to{transform:scale(1) rotate(0)}}
+#result-stats{display:grid;grid-template-columns:auto auto;gap:2px 18px;justify-content:center;margin:0 0 4px;font-size:15px}
+#result-stats dt{text-align:right;color:#8a5a33;font-weight:600}
+#result-stats dd{margin:0;text-align:left}
+
+.corner-mute{position:absolute;right:8px;bottom:8px;width:34px;height:30px;z-index:6;border:3px solid #2b1d14;border-radius:9px;
+  background:#e2c98f;cursor:pointer;box-shadow:0 3px 0 #2b1d14;padding:0;transform:scale(var(--boost,1));transform-origin:100% 100%}
+.corner-mute:focus-visible{outline:3px solid #f2c230;outline-offset:2px}
+.corner-mute::before{content:"";position:absolute;left:6px;top:8px;width:6px;height:8px;background:#2b1d14;box-shadow:4px 0 0 0 #2b1d14}
+.corner-mute::after{content:"";position:absolute;left:16px;top:5px;width:8px;height:14px;border:3px solid #2b1d14;border-left:0;border-radius:0 10px 10px 0}
+.corner-mute.off::after{border:0;width:12px;height:3px;top:11px;left:14px;background:#d0453a;transform:rotate(45deg);border-radius:2px}
+.corner-mute[hidden]{display:none}
+/* Title screen: a quiet link to the site's Android download page (hidden in the app and the workspace by client.js) */
+.app-link{position:absolute;left:10px;bottom:8px;display:flex;align-items:center;min-height:40px;padding:0 12px;border-radius:9px;
+  color:#f6e7c1;font-size:14px;font-weight:700;letter-spacing:.5px;text-decoration:none;text-shadow:0 2px 0 #2b1d14,0 0 6px #2b1d14aa}
+.app-link:hover{text-decoration:underline;text-underline-offset:3px}
+.app-link:focus-visible{outline:3px solid #f2c230;outline-offset:2px}
+.app-link[hidden]{display:none}
+/* touch screens have no keys: the pause panel's shortcut list stays for keyboards; the app link gets a finger-sized target */
+@media (hover:none) and (pointer:coarse){.keys{display:none}.app-link{min-height:56px;padding:0 16px}}
+/* Portrait phones: the 16:9 road is a thin strip; suggest turning the phone, in the empty band above it */
+#rotate-hint{display:none;position:fixed;left:0;right:0;bottom:calc(50vh + 28.125vw + 14px);margin:0;text-align:center;
+  color:#f6e7c1;font-size:15px;font-weight:700;pointer-events:none}
+#rotate-hint i{display:block;width:26px;height:40px;margin:0 auto 10px;border:3px solid #f6e7c1;border-radius:6px;animation:tilt 2.4s ease-in-out infinite}
+@keyframes tilt{0%,30%{transform:rotate(0)}55%,85%{transform:rotate(-90deg)}100%{transform:rotate(0)}}
+@media (orientation:portrait) and (max-width:700px){#rotate-hint{display:block}}
+@media (prefers-reduced-motion:reduce){.screen .panel,.stars span.on,#rotate-hint i{animation:none}}

@@ -1,0 +1,191 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Marrow Road — FX preview</title>
+<style>
+  html, body { margin: 0; padding: 0; background: #8fbf5a; overflow: hidden; }
+  canvas { display: block; }
+</style>
+</head>
+<body>
+<canvas id="fx" width="960" height="540"></canvas>
+<script type="module">
+import { createFx } from '../../src/fx.js';
+
+const W = 960, H = 540, COLS = 6, ROWS = 3;
+const CELL_W = W / COLS, CELL_H = H / ROWS;
+const canvas = document.getElementById('fx');
+const g = canvas.getContext('2d');
+const fx = createFx();
+
+const errors = [];
+window.addEventListener('error', (e) => errors.push(e.message || String(e.error)));
+window.addEventListener('unhandledrejection', (e) => errors.push(String(e.reason)));
+
+let coinArrived = 0;
+let coinValue = 0;
+
+// ---------- static backdrop: grass, tufts, grid ----------
+let seed = 0x1a2b3c4d;
+const rnd = () => {
+  seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+  return seed / 4294967296;
+};
+
+g.fillStyle = '#8fbf5a';
+g.fillRect(0, 0, W, H);
+for (let i = 0; i < 150; i++) {
+  const x = rnd() * W, y = rnd() * H, r = 8 + rnd() * 34;
+  g.globalAlpha = 0.06 + rnd() * 0.08;
+  g.fillStyle = rnd() < 0.5 ? '#a6d16b' : '#6e9e43';
+  g.beginPath();
+  g.arc(x, y, r, 0, Math.PI * 2);
+  g.fill();
+}
+g.globalAlpha = 0.65;
+g.strokeStyle = '#6e9e43';
+g.lineWidth = 1.5;
+g.lineCap = 'round';
+for (let i = 0; i < 160; i++) {
+  const x = rnd() * W, y = rnd() * H, a = -1.7 + rnd() * 0.9;
+  const len = 3 + rnd() * 5;
+  g.beginPath();
+  g.moveTo(x, y);
+  g.lineTo(x + Math.cos(a) * len, y + Math.sin(a) * len);
+  g.stroke();
+}
+g.globalAlpha = 1;
+
+g.strokeStyle = 'rgba(43, 29, 20, 0.12)';
+g.lineWidth = 1;
+for (let c = 1; c < COLS; c++) {
+  g.beginPath();
+  g.moveTo(c * CELL_W, 0);
+  g.lineTo(c * CELL_W, H);
+  g.stroke();
+}
+for (let r = 1; r < ROWS; r++) {
+  g.beginPath();
+  g.moveTo(0, r * CELL_H);
+  g.lineTo(W, r * CELL_H);
+  g.stroke();
+}
+
+// ---------- one cell per FX kind ----------
+const cells = [
+  ['hit · physical', (x, y) => fx.add('hit', x, y, { dmgType: 'physical' })],
+  ['hit · magic', (x, y) => fx.add('hit', x, y, { dmgType: 'magic' })],
+  ['hit · splash', (x, y) => fx.add('hit', x, y, { dmgType: 'splash' })],
+  ['pop (chain 5)', (x, y) => fx.add('pop', x, y, { size: 13, chain: 5 })],
+  ['crack (layer 3)', (x, y) => fx.add('crack', x, y, { layer: 3 })],
+  ['boom (r 42)', (x, y) => fx.add('boom', x, y, { r: 42 })],
+  ['seeds', (x, y) => fx.add('seeds', x, y)],
+  ['coin →', (x, y) => fx.add('coin', x, y, {
+    to: { x: x + 42, y: y - 30 }, value: 7,
+    onArrive: (v) => { coinArrived++; coinValue += v; },
+  })],
+  ['build', (x, y) => fx.add('build', x, y)],
+  ['upgrade', (x, y) => fx.add('upgrade', x, y)],
+  ['sell', (x, y) => fx.add('sell', x, y)],
+  ['leak', (x, y) => fx.add('leak', x, y)],
+  ['surface', (x, y) => fx.add('surface', x, y)],
+  ['rain (r 52)', (x, y) => fx.add('rain', x, y, { r: 52 })],
+  ['hands', (x, y) => fx.add('hands', x, y)],
+  ['dust', (x, y) => fx.add('dust', x, y)],
+  ['text', (x, y) => fx.add('text', x, y, { text: '+12', color: '#f2c230' })],
+  ['chain (n 9)', (x, y) => fx.add('chain', x - 22, y, { n: 9 })],
+];
+
+const anchors = [];
+for (let i = 0; i < cells.length; i++) {
+  const cx = (i % COLS) * CELL_W + CELL_W / 2;
+  const cy = Math.floor(i / COLS) * CELL_H + 112;
+  anchors.push({ x: cx, y: cy, label: cells[i][0] });
+  // A dirt patch reads like the road, so pale and dark particles are judged
+  // against the surface they will actually sit on.
+  g.globalAlpha = 0.8;
+  g.fillStyle = '#b8834a';
+  g.beginPath();
+  g.ellipse(cx, cy + 4, 46, 26, 0, 0, Math.PI * 2);
+  g.fill();
+  g.globalAlpha = 0.75;
+  g.strokeStyle = '#7a4f2c';
+  g.lineWidth = 2;
+  g.stroke();
+  g.globalAlpha = 1;
+}
+
+for (let i = 0; i < cells.length; i++) {
+  cells[i][1](anchors[i].x, anchors[i].y);
+}
+
+// ---------- fixed 10-frame step, then one static frame ----------
+for (let i = 0; i < 10; i++) fx.update(1 / 60);
+fx.draw(g, 'ground');
+fx.draw(g, 'top');
+
+// ---------- labels ----------
+function roundRect(x, y, w, h, r) {
+  g.beginPath();
+  g.moveTo(x + r, y);
+  g.arcTo(x + w, y, x + w, y + h, r);
+  g.arcTo(x + w, y + h, x, y + h, r);
+  g.arcTo(x, y + h, x, y, r);
+  g.arcTo(x, y, x + w, y, r);
+  g.closePath();
+}
+g.font = 'bold 11px system-ui, sans-serif';
+g.textAlign = 'left';
+g.textBaseline = 'middle';
+for (let i = 0; i < anchors.length; i++) {
+  const cx = (i % COLS) * CELL_W;
+  const cy = Math.floor(i / COLS) * CELL_H;
+  const label = anchors[i].label;
+  const tw = Math.ceil(g.measureText(label).width) + 12;
+  g.globalAlpha = 0.9;
+  g.fillStyle = '#f6e7c1';
+  roundRect(cx + 7, cy + 7, tw, 18, 6);
+  g.fill();
+  g.globalAlpha = 0.55;
+  g.strokeStyle = '#2b1d14';
+  g.lineWidth = 1.5;
+  g.stroke();
+  g.globalAlpha = 1;
+  g.fillStyle = '#2b1d14';
+  g.fillText(label, cx + 13, cy + 16.5);
+}
+
+// ---------- self-check: run the remaining effects to completion ----------
+for (let i = 0; i < 140; i++) fx.update(1 / 60);
+const ok = coinArrived === 1 && coinValue === 7 && errors.length === 0;
+
+g.font = 'bold 11px system-ui, sans-serif';
+g.textAlign = 'right';
+g.textBaseline = 'middle';
+g.lineJoin = 'round';
+const status = `coin.onArrive ${coinArrived}× (value ${coinValue}) · errors ${errors.length}`
+  + ' · 10 frames @ 60 Hz · layers ground → top';
+g.lineWidth = 3;
+g.strokeStyle = '#2b1d14';
+g.strokeText(status, 948, 530);
+g.fillStyle = ok ? '#f6e7c1' : '#ff8a7a';
+g.fillText(status, 948, 530);
+
+if (errors.length) {
+  g.lineWidth = 3;
+  g.strokeStyle = '#2b1d14';
+  g.strokeText(errors[0], 948, 514);
+  g.fillStyle = '#ff8a7a';
+  g.fillText(errors[0], 948, 514);
+}
+
+window.__fxPreview = {
+  kinds: cells.length,
+  get coinArrived() { return coinArrived; },
+  get coinValue() { return coinValue; },
+  get errors() { return errors.slice(); },
+};
+</script>
+</body>
+</html>
