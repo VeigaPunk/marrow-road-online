@@ -17,7 +17,7 @@ export const COPY = {
     'Click a tower to upgrade or sell it; at level 3 pick a specialisation to reach level 4.',
     'Drag a scarecrow\'s flag to move its guards along the road.',
     'Press 1 or 2 for an ability, then click the road to cast it.',
-    'Press N or the Next Wave button to call a wave early for bonus coins.',
+    'Press N or the wave button to call a wave early for bonus coins.',
     'Press F to toggle 2x speed, Space to pause, M to mute.',
     'No mouse? Tab or the arrow keys pick a plot, Enter opens it and buys, Esc backs out.'
   ],
@@ -28,7 +28,7 @@ export const COPY = {
     'Tap a tower to upgrade or sell it; at level 3 pick a specialisation to reach level 4.',
     'Drag a scarecrow\'s flag to move its guards along the road.',
     'Tap an ability, then tap the road to cast it. Cancel puts it away.',
-    'Tap the Next Wave button to call a wave early for bonus coins.',
+    'Tap the wave button, bottom right, to call a wave early for bonus coins.',
     'Top right: 2x speed and pause. Bottom right: sound on or off.'
   ],
 

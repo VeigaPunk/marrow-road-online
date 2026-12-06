@@ -42,8 +42,11 @@ function resize() {
   const ox = Math.round((innerWidth - W * scale) / 2), oy = Math.round((innerHeight - H * scale) / 2);
   Object.assign(stage.style, { left: ox + 'px', top: oy + 'px', width: W * scale + 'px', height: H * scale + 'px' });
   $('ui-layer').style.transform = `scale(${scale})`;
-  // small stages keep the corner mute button a usable size (Fitts): counter-scale it up to 2x
-  $('ui-layer').style.setProperty('--boost', Math.max(1, Math.min(2, 0.8 / scale)).toFixed(3));
+  // small stages keep the corner mute button a usable size (Fitts): counter-scale it up to 2x. Grown past the
+  // gap beside the next-wave button it would cover that button's right end, so there it sits just above it.
+  const boost = Math.max(1, Math.min(2, 0.8 / scale)), nx = UI.LAYOUT.next;
+  $('ui-layer').style.setProperty('--boost', boost.toFixed(3));
+  $('ui-layer').style.setProperty('--mute-bottom', (8 + 34 * boost > W - nx.x - nx.w - 4 ? H - nx.y + 10 : 8) + 'px');
   const cw = Math.round(W * scale * dpr), ch = Math.round(H * scale * dpr);
   if (cw !== canvas.width || ch !== canvas.height) { canvas.width = cw; canvas.height = ch; bg = null; }
 }
@@ -289,7 +292,8 @@ function showResult() {
   $('result-line').textContent = win ? COPY.results['win' + stars] : COPY.results.loss;
   const st = state.stats || {};
   $('result-stats').innerHTML = '';
-  for (const [k, v] of [['Wave', `${state.wave} / ${state.waveCount}`], ['Lives left', state.lives], ['Pests popped', st.kills ?? 0], ['Best chain', ui.chainBest], ['Score', state.score]]) {
+  // chains only exist from the husk wave on: an earlier ending has no chain to report
+  for (const [k, v] of [['Wave', `${state.wave} / ${state.waveCount}`], ['Lives left', state.lives], ['Pests popped', st.kills ?? 0], ...(ui.chainBest >= 2 ? [['Best chain', ui.chainBest]] : []), ['Score', state.score]]) {
     const dt = document.createElement('dt'); dt.textContent = k; const dd = document.createElement('dd'); dd.textContent = v; $('result-stats').append(dt, dd);
   }
   const spans = $('stars').children;
@@ -299,8 +303,11 @@ function showResult() {
   const better = !prev || (win && (!prev.stars || stars > prev.stars || (stars === prev.stars && score > prev.score))) || (!win && !prev.stars && state.wave > prev.wave);
   if (better) store.set('best', { stars, score, wave: state.wave });
   $('result-best').textContent = better ? 'New best!' : bestText();
+  // a loss ends on something to try next time: one of the game's tips, never about a pest this player has not met
+  const unmet = ['snail', 'mole', 'husk'].filter(k => !seenPests.has(k)), tips = COPY.tips.filter(t => !unmet.some(k => t.toLowerCase().includes(k)));
+  $('result-tip').hidden = win; $('result-tip').textContent = win ? '' : `Tip: ${tips[(Math.random() * tips.length) | 0]}`;
   setScreen('result'); focusDom('again');
-  announce(`${$('result-title').textContent} ${$('result-line').textContent} Wave ${state.wave}, ${state.lives} lives left, score ${state.score}.`);
+  announce(`${$('result-title').textContent} ${$('result-line').textContent} Wave ${state.wave}, ${state.lives} lives left, score ${state.score}. ${$('result-tip').textContent}`);
 }
 
 // ---------- interaction ----------
@@ -545,16 +552,17 @@ function coachStep() {
   if (!coach.done.has('build')) {
     let best = -1, bd = Infinity;
     s.plots.forEach((p, i) => { const d = Math.hypot(p.x - s.entry.x, p.y - s.entry.y); if (!v.towers[i] && d < bd) { bd = d; best = i; } });
-    return best < 0 ? null : { id: 'build', n: n('build'), text: touchUI ? 'Tap a plot beside the road to build a tower.' : 'Click a plot beside the road to build a tower.', keys: touchUI ? 'Then tap a tower in the ring twice' : 'Keyboard: Tab, then Enter', x: s.plots[best].x, y: s.plots[best].y - 30, ring: { x: s.plots[best].x, y: s.plots[best].y, r: s.plotRadius + 8 } };
+    return best < 0 ? null : { id: 'build', n: n('build'), text: touchUI ? 'Tap a plot beside the road to build a tower.' : 'Click a plot beside the road to build a tower.', keys: touchUI ? 'Then tap a tower in the ring twice' : 'Keyboard: Tab, then Enter', plot: best, x: s.plots[best].x, y: s.plots[best].y - 30, ring: { x: s.plots[best].x, y: s.plots[best].y, r: s.plotRadius + 8 } };
   }
   if (!coach.done.has('wave') && v.wave === 0 && v.countdown != null) {
     return { id: 'wave', n: n('wave'), text: 'Ready? Start wave 1 early for bonus coins.', keys: touchUI ? null : 'Key: N', x: L0.next.x + L0.next.w / 2, y: L0.next.y - 8 };
   }
   if (!coach.done.has('upgrade')) {
     const i = v.towers.findIndex(t => t && t.level < 3 && v.coins >= UI.towerCost(s, t.kind, t.level + 1));
-    if (i >= 0) return { id: 'upgrade', n: n('upgrade'), text: touchUI ? 'You can afford an upgrade. Tap your tower.' : 'You can afford an upgrade. Click your tower.', keys: touchUI ? 'Then tap the arrow twice' : 'Keyboard: Enter on its plot', x: s.plots[i].x, y: s.plots[i].y - 62, ring: { x: s.plots[i].x, y: s.plots[i].y, r: s.plotRadius + 8 } };
+    if (i >= 0) return { id: 'upgrade', n: n('upgrade'), text: touchUI ? 'You can afford an upgrade. Tap your tower.' : 'You can afford an upgrade. Click your tower.', keys: touchUI ? 'Then tap the arrow twice' : 'Keyboard: Enter on its plot', plot: i, x: s.plots[i].x, y: s.plots[i].y - 62, ring: { x: s.plots[i].x, y: s.plots[i].y, r: s.plotRadius + 8 } };
   }
-  if (!coach.done.has('cast') && v.wave >= 2 && v.abilities.downpour.readyTick <= v.tick && state.enemies.length >= 4) {
+  // four pests bring the tip up; once up it stays while any pest is left, so it does not blink as they die
+  if (!coach.done.has('cast') && v.wave >= 2 && v.abilities.downpour.readyTick <= v.tick && state.enemies.length >= (coach.cur?.id === 'cast' ? 1 : 4)) {
     const a = L0.abilities[0];
     return { id: 'cast', n: n('cast'), text: touchUI ? 'Pests bunching up? Tap Downpour, then the road.' : 'Pests bunching up? Press 1, then click the road.', keys: 'Downpour slows and soaks them', x: a.x, y: a.y - a.r - 6 };
   }
@@ -703,7 +711,8 @@ function drawInterface(s) {
   const m = ui.mouse;
   UI.drawPreview(g, R, view, now);
   const previewRight = view.preview && view.phase === 'playing' ? UI.LAYOUT.preview.x + 74 + view.preview.groups.length * 50 + 8 : 0;
-  if (coach.cur || now - coach.okAt < 0.7) coach.box = UI.drawCoach(g, coach.cur, now, coach.t0, coach.okAt, reducedMotion(), previewRight);
+  // the pointer at a plot is put away while that plot's own ring is open over it
+  if (coach.cur || now - coach.okAt < 0.7) coach.box = UI.drawCoach(g, coach.cur, now, coach.t0, coach.okAt, reducedMotion(), previewRight, !(ui.menu && coach.cur?.plot === ui.menuPlot));
   else coach.box = null;
   // closing menu eases out
   if (ui.closing) {
@@ -715,7 +724,7 @@ function drawInterface(s) {
     const k = Math.min(1, (now - ui.menuT) / 0.16);
     UI.drawMenu(g, R, view, ui.menuPlot, ui.menu, ui.hoverItem, UI.easeOutBack(k), now);
     const it = ui.menu.items.find(i => i.id === ui.hoverItem);
-    if (it || view.towers[ui.menuPlot]) UI.drawStats(g, view, ui.menuPlot, it, ui.menu.center, touchUI && !ui.kbd);
+    if (it || view.towers[ui.menuPlot]) UI.drawStats(g, view, ui.menuPlot, it, ui.menu.center, touchUI && !ui.kbd, coach.box);
   } else if (ui.mode === 'idle' && ui.hoverPlot >= 0) {
     const p = s.plots[ui.hoverPlot];
     if (view.towers[ui.hoverPlot]) UI.drawTowerTag(g, view, ui.hoverPlot);
@@ -745,7 +754,7 @@ function drawInterface(s) {
     if (box.done) ui.intros.shift();
   }
   // after the intro card, which fades but would otherwise cover it
-  if (touchCancelShown()) UI.drawTouchCancel(g, ui.mode);
+  if (touchCancelShown()) { const a = ui.mode === 'target' ? COPY.abilities[ui.targeting] : null; UI.drawTouchCancel(g, ui.mode, a?.name, a?.blurb); }
 }
 // the intro card's and the coach strip's close buttons take clicks (checked before world clicks); the rest of
 // both panels is click-through

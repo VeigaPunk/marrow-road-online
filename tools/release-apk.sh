@@ -1,11 +1,12 @@
 #!/bin/sh
 # Publishes the signed release APK of Marrow Road as a public GitHub release.
 #
-# Usage: tools/release-apk.sh [--dry-run] [APK]
+# Usage: tools/release-apk.sh [--dry-run | --notes] [APK]
 #   APK defaults to the newest android/app/build/outputs/apk/release/marrow-road-*.apk
 #   (by version sort); build one with tools/build-apk.sh. --dry-run runs every check, reports
 #   each refusal, prints the release plan and the release notes, and creates nothing; it exits
-#   1 when a real run would refuse.
+#   1 when a real run would refuse. --notes prints the release notes for that APK and nothing
+#   else (to improve the text of a release that is already out: gh release edit --notes-file).
 #
 # It refuses (exit 1, reason on stderr) when:
 #   1. the APK is not signed for Android 8.0+ with the expected key: apksigner verify
@@ -32,14 +33,16 @@ repo=${MARROW_ROAD_PUBLIC_REPO:-VeigaPunk/marrow-road-online}
 expected_cert=c02cf69279d942d8c4cce1e17a8a9dd5e29ab89004ea4fcc586a9f22463113c1
 
 usage() {
-  echo "usage: tools/release-apk.sh [--dry-run] [APK]" >&2
+  echo "usage: tools/release-apk.sh [--dry-run | --notes] [APK]" >&2
 }
 
 dry_run=
+notes_only=
 apk=
 for arg in "$@"; do
   case $arg in
     --dry-run) dry_run=1 ;;
+    --notes) notes_only=1 ;;
     -h|--help) usage; exit 0 ;;
     -*) echo "unknown option: $arg" >&2; usage; exit 2 ;;
     *) [ -z "$apk" ] || { echo "at most one APK path" >&2; usage; exit 2; }; apk=$arg ;;
@@ -96,6 +99,41 @@ if [ "$cert" != "$expected_cert" ]; then
     "updates only install over an existing app when signed with the same key"
 fi
 
+size=$(wc -c < "$apk")
+sha=$(sha256sum "$apk" | cut -d' ' -f1)
+# The notes: what the game is, what changed for a player (android/release-notes/<version>.md, when that file
+# exists), how to install and how to check the file. One line per paragraph, because GitHub keeps the line breaks
+# of release notes. The download link names this release's own file, so it stays right after a newer release.
+write_notes() {
+  cat <<EOF
+Marrow Road is a tower defence at a village harvest fair: build garden towers beside the road, call waves early for bonus coins and hold the fair gate through fifteen waves of pests. The app is the same game as [the website](https://veigapunk.github.io/marrow-road-online/), full-screen in landscape and played by touch. It needs no network connection and asks for no permissions.
+
+EOF
+  if [ -f "$root/android/release-notes/$version.md" ]; then
+    printf '## New in %s\n\n' "$version"
+    cat "$root/android/release-notes/$version.md"
+    printf '\n'
+  fi
+  cat <<EOF
+## Install
+
+1. On your Android phone (Android 8.0 or later), download [marrow-road.apk](https://github.com/$repo/releases/download/$tag/marrow-road.apk).
+2. Open the downloaded file. Your browser may first warn that the file can harm your device: the app is not from the Play Store, so Android treats it as unknown. Keep it.
+3. If Android says your browser or file app is not allowed to install apps, open the settings it offers, allow it, go back and tap Install.
+
+Updating? Install this version over the one you have. Every release is signed with the same key, so your best score, your sound and screen-shake settings and the tips you have seen all stay. The [download page](https://veigapunk.github.io/marrow-road-online/app/) walks through the same steps.
+
+## Verify the download
+
+- Version: $version (version code $version_code), $size bytes
+- File SHA-256: \`$sha\`
+- Signing certificate SHA-256: \`$expected_cert\`
+
+\`sha256sum marrow-road.apk\` prints the first; \`apksigner verify --print-certs marrow-road.apk\` (Android SDK) prints the second.
+EOF
+}
+if [ -n "$notes_only" ]; then write_notes; exit 0; fi
+
 tag_exists=
 if gh api "repos/$repo/git/ref/tags/$tag" >/dev/null 2>&1; then tag_exists=1; fi
 if gh release view "$tag" -R "$repo" >/dev/null 2>&1; then tag_exists=1; fi
@@ -147,41 +185,8 @@ if [ "$count" -gt 0 ]; then
   refuse "the site is not published yet; publish it first (tools/publish.sh)"
 fi
 
-size=$(wc -c < "$apk")
-sha=$(sha256sum "$apk" | cut -d' ' -f1)
 notes=$tmp/notes.md
-cat > "$notes" <<EOF
-# Marrow Road $version
-
-Marrow Road is a tower defence at a village harvest fair: build garden towers beside the
-road, call waves early for bonus coins and hold the fair gate through fifteen waves of pests.
-
-The app is the same game as the website (https://veigapunk.github.io/marrow-road-online/),
-full-screen in landscape and played by touch. It needs no network connection.
-
-Requires Android 8.0 or later. The app asks for no permissions.
-
-## Install
-
-1. Download marrow-road.apk on the phone:
-   https://github.com/$repo/releases/latest/download/marrow-road.apk
-2. Open the downloaded file.
-3. When Android asks, allow your browser or file app to install unknown apps.
-4. Tap Install.
-
-Updates install over an existing copy because they are signed with the same key; there is no
-need to uninstall the old version first.
-
-Your best score, sound and screen-shake settings and the tips you have seen stay on the phone.
-
-## Verify the download
-
-- Version: $version (version code $version_code)
-- File SHA-256: $sha
-- Signing certificate SHA-256: $expected_cert
-
-A file with this SHA-256 and this signing certificate is the build published here.
-EOF
+write_notes > "$notes"
 
 if [ -n "$dry_run" ]; then
   echo "Release plan"

@@ -35,6 +35,12 @@ flag drag, speed, pause, mute), reduced motion, a stage without a 2D context, an
 (`app/`) at phone and desktop sizes. Each checks 0 console errors and 0 failed requests (workspace `/motion-api/`
 assets excepted); the game sessions also check `runSelfTests()` and that a first session reaches the result screen.
 
+The keyboard session's hitstop check waits for the boss's arrival itself. The client seeds the rules from
+`Math.random`, so the final wave starts on a different tick every run (about 5800 to 6800): the check replays the
+reference defence one tick at a time until that wave starts, lets the game run, and wants the hold while the boss
+still has all ten segments. For that check the page's frame clock is capped at one step per frame, so a frame
+that runs late cannot start and finish the five-step hold between two looks at the state.
+
     node design/harness/browser-smoke.mjs [--port 4304] [--base /marrow-road-online/] [--url URL] [--out DIR]
         [--only desktop,keyboard,phone,touch,reduced,nocanvas,app]
 

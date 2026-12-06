@@ -3,7 +3,8 @@
 //   desktop  960x540  pointer first session: build through the radial menu, self-tests, reach the result screen
 //   keyboard 960x540  keyboard-only session: plot focus, menu, build, wave call, cast with the cursor, 2x hold
 //                     on a first pest card, first-run coach steps, screen-reader announcements, dusk + boss
-//                     frames, hitstop on the boss's arrival, result screen
+//                     frames, hitstop on the boss's arrival (replayed tick by tick up to the final wave, since
+//                     the tick it starts on differs with the client's random seed), result screen
 //   phone    390x844  pointer session on a portrait phone: rotate hint, self-tests, result screen
 //   touch    844x390  touch-only session on a landscape phone: build, upgrade and sell with the tap-twice ring,
 //                     start wave 1, both abilities, Cancel, rally flag drag, 2x speed, pause, mute, no key caps
@@ -126,8 +127,15 @@ async function pointerSession(label, viewport) {
 }
 
 // ---------- keyboard-only session ----------
+// While window.__oneStep is set, the frame timestamps the game sees advance by at most 16 ms, so its fixed 60 Hz
+// loop runs at most one step per frame however late a frame is. The hitstop check needs that: the hold is five
+// steps long, and a frame that runs 100 ms late would start and finish it between two looks at the state.
+const oneStepFrames = () => {
+  const raf = window.requestAnimationFrame.bind(window); let real = null, virt = 0;
+  window.requestAnimationFrame = cb => raf(t => { virt = real == null ? t : virt + (window.__oneStep ? Math.min(t - real, 16) : t - real); real = t; cb(virt); });
+};
 async function keyboardSession() {
-  const label = 'keyboard', t = await open(label, { width: 960, height: 540 }, { query: '?perf' }); await t.title();
+  const label = 'keyboard', t = await open(label, { width: 960, height: 540 }, { query: '?perf', init: oneStepFrames }); await t.title();
   const k = key => t.page.keyboard.press(key);
   const focused = await t.page.evaluate(() => document.activeElement?.id);
   check(`${label}: Play has focus on the title`, focused === 'start', `focus ${focused}`);
@@ -180,13 +188,28 @@ async function keyboardSession() {
   // dusk: from the husk wave the field cools and the lanterns glow
   await t.page.evaluate(() => window.__omGame.sendAction({ type: 'replay', fresh: true, toTick: 4330 }));
   await t.page.waitForTimeout(2600); await t.shot('dusk');
-  // boss: arrival triggers hitstop (presentation only); then the rose grade
-  await t.page.evaluate(() => window.__omGame.sendAction({ type: 'replay', toTick: 6385 }));
-  await t.page.evaluate(() => window.__omGame.sendAction({ type: 'speed', value: 1 }));
-  const stopped = await t.wait(() => window.__omGame.getState().ui.hitstop, null, 12000);
-  check(`${label}: boss arrival triggers hitstop`, stopped);
+  // boss: arrival triggers hitstop (presentation only); then the rose grade. The client seeds the rules from
+  // Math.random, so the final wave starts on a different tick each run (about 5800 to 6800): replay the reference
+  // defence one tick at a time up to that tick, then let the game run. The boss walks in 15 ticks later. A seed
+  // whose reference defence falls before the final wave gets a fresh game.
+  let boss = null;
+  for (let tries = 0; tries < 3 && !boss?.ok; tries++) boss = await t.page.evaluate(() => {
+    const G = window.__omGame; G.sendAction({ type: 'replay', fresh: true, toTick: 5000 }); G.sendAction({ type: 'speed', value: 1 });
+    for (;;) {
+      const s = G.getState();
+      if (s.result || s.wave >= s.waveCount) return { ok: !s.result && !s.enemies.some(e => e.kind === 'caterpillar'), wave: s.wave, tick: s.tick };
+      G.sendAction({ type: 'replay', toTick: s.tick + 1 });
+    }
+  });
+  check(`${label}: the replay stops as the final wave starts, the boss still to come`, boss.ok, JSON.stringify(boss));
+  await t.page.evaluate(() => { window.__oneStep = true; });
+  // only the arrival counts: the boss is on the road with every segment, so no shed or chain hitstop can stand in
+  const stopped = await t.wait(() => { const s = window.__omGame.getState(); return s.ui.hitstop && s.enemies.some(e => e.kind === 'caterpillar' && e.segments === 10); }, null, 30000);
+  const arrived = await t.st();
+  check(`${label}: boss arrival triggers hitstop`, stopped, `final wave from tick ${boss.tick}, hitstop seen at tick ${arrived.tick}`);
   const frozen = await t.page.evaluate(async () => { const a = window.__omGame.getState(); await new Promise(r => setTimeout(r, 30)); const b = window.__omGame.getState(); return { a: a.tick, b: b.tick, still: b.ui.hitstop }; });
   check(`${label}: logic ticks hold during hitstop`, !frozen.still || frozen.a === frozen.b, JSON.stringify(frozen));
+  await t.page.evaluate(() => { window.__oneStep = false; });
   await t.page.waitForTimeout(2500); await t.shot('boss');
   console.log('stats', JSON.stringify(await t.page.evaluate(() => window.__omGame.getStats())));
   await t.finish();

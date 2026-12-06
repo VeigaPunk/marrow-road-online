@@ -10,4 +10,5 @@ looping tune + wave-10 layer + boss layer,music,src/audio.js,procedural (user sc
 cover,share,assets/cover.png,openmotion_game_capture_cover,original,0,shipped,n/a,headless capture of a wave-14 battle; kept in the OpenGame workspace only (not in this repository or the app)
 Android launcher icon (marrow on the road),icon,android/app/src/main/res/drawable/ic_launcher_*.xml,hand-written vector,original,0,shipped,n/a,adaptive icon with a monochrome layer; drawn for the Android app
 Android download page,page,app/index.html + app/app.css,hand-written,original,0,shipped,n/a,site only; not in the app and not synced to the workspace
+README and download-page screenshots (2),share,docs/marrow-road-build.png + docs/marrow-road-boss.png,headless Chromium capture of the game,original,0,shipped,n/a,1280x720 captures of the running game (wave 7 with the build ring open; the final wave); site and README only; not in the app and not synced to the workspace
 ElevenLabs hero sounds and music loops,sfx/music,,elevenlabs,,0,not made,synth in src/audio.js,optional second step in the brief; not called in this build

@@ -71,8 +71,9 @@ html,body{margin:0;height:100%;overflow:hidden;background:#1d140d;color:#2b1d14;
 #result-stats{display:grid;grid-template-columns:auto auto;gap:2px 18px;justify-content:center;margin:0 0 4px;font-size:15px}
 #result-stats dt{text-align:right;color:#8a5a33;font-weight:600}
 #result-stats dd{margin:0;text-align:left}
+.tip{margin:8px auto 10px;max-width:340px;font-size:13px;font-weight:600;color:#4a3424}
 
-.corner-mute{position:absolute;right:8px;bottom:8px;width:34px;height:30px;z-index:6;border:3px solid #2b1d14;border-radius:9px;
+.corner-mute{position:absolute;right:8px;bottom:var(--mute-bottom,8px);width:34px;height:30px;z-index:6;border:3px solid #2b1d14;border-radius:9px;
   background:#e2c98f;cursor:pointer;box-shadow:0 3px 0 #2b1d14;padding:0;transform:scale(var(--boost,1));transform-origin:100% 100%}
 .corner-mute:focus-visible{outline:3px solid #f2c230;outline-offset:2px}
 .corner-mute::before{content:"";position:absolute;left:6px;top:8px;width:6px;height:8px;background:#2b1d14;box-shadow:4px 0 0 0 #2b1d14}

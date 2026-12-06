@@ -3,7 +3,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Marrow Road for Android</title>
 <meta name="description" content="Download Marrow Road for Android: a harvest-fair tower defence, full-screen in landscape and played by touch. Free, no permissions, no network needed.">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' data:; style-src 'self'; base-uri 'none'; form-action 'none'">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cellipse cx='7.5' cy='8.5' rx='6.5' ry='3.6' transform='rotate(-24 8 8)' fill='%234f8a2e' stroke='%232b1d14' stroke-width='1.2'/%3E%3Cpath d='M12.6 4.6l2-1.2' stroke='%238a5a33' stroke-width='1.6' stroke-linecap='round'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="app.css">
 </head>
@@ -23,10 +23,14 @@
     <p class="small">Needs Android 8.0 or later. Free, from the game's public GitHub releases.</p>
   </section>
 
+  <figure class="shot">
+    <img src="../docs/marrow-road-build.png" width="1280" height="720" alt="Marrow Road in wave 7: the build ring open on a plot beside the road, with the Moth Lantern's card, while scarecrow guards hold a column of pests.">
+  </figure>
+
   <section class="panel">
     <h2>Installing</h2>
     <ol>
-      <li>Tap Download. Your browser may warn that the file can harm your device: the app is not from the Play Store, so Android treats it as unknown. Keep it.</li>
+      <li>On your Android phone, tap Download. Your browser may warn that the file can harm your device: the app is not from the Play Store, so Android treats it as unknown. Keep it.</li>
       <li>Open marrow-road.apk from the download notification or your Downloads.</li>
       <li>If Android says your browser is not allowed to install apps, open the settings it offers, turn on Allow from this source, go back and tap Install.</li>
       <li>Open Marrow Road from your apps and turn the phone sideways.</li>
@@ -36,7 +40,7 @@
 
   <section class="panel">
     <h2>Checking the download</h2>
-    <p>Every release is signed with the same key. Its signing certificate SHA-256 is:</p>
+    <p>Every release is signed with the same key. Its signing certificate <span class="nb">SHA-256</span> is:</p>
     <code id="cert"><span>c02cf69279d942d8c4cce1e17a8a9dd5</span><span>e29ab89004ea4fcc586a9f22463113c1</span></code>
     <p>With the Android SDK: <code class="cmd">apksigner verify --print-certs marrow-road.apk</code></p>
     <p>Android also refuses to install an update signed with any other key.</p>

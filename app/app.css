@@ -42,6 +42,11 @@ a:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; border-ra
 @media (hover: hover) { .btn:hover { background: var(--leaf-hi); transform: translateY(-1px); } }
 .btn:active { transform: translateY(3px); box-shadow: 0 1px 0 var(--ink); }
 .download-row { margin: 18px 0 12px; text-align: center; }
+/* A screenshot of the game, framed like the panels. */
+.shot { margin: 0; }
+.shot img { display: block; width: 100%; height: auto; border: 4px solid var(--ink); border-radius: 18px; background: var(--grass);
+  box-shadow: 0 6px 0 var(--ink), 0 14px 30px rgba(0,0,0,.25); }
+.nb { white-space: nowrap; }
 
 /* Two lines of 32 hex digits where there is room: easier to compare than a ragged wrap. */
 #cert { display: block; width: fit-content; max-width: 100%; margin: 10px 0 14px; padding: 10px 14px; border: 3px solid var(--ink); border-radius: 10px;

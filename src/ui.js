@@ -172,8 +172,9 @@ export function drawMenu(g, R, view, plot, menu, hoverId, k, now) {
 }
 
 /** Stats card for a hovered menu item or a hovered tower. `touch`: the item was picked by a first tap, so the card
- *  says that a second tap buys it (touch has no hover to preview with). */
-export function drawStats(g, view, plot, item, anchor, touch = false) {
+ *  says that a second tap buys it (touch has no hover to preview with). `avoid`: a box the card drops below
+ *  rather than cover (the first-run tip strip). */
+export function drawStats(g, view, plot, item, anchor, touch = false, avoid = null) {
   const S = view.static, t = view.towers[plot];
   let title, sub, lines, blurb, cost = null, ok = true;
   if (item && item.type === 'sell') {
@@ -196,7 +197,8 @@ export function drawStats(g, view, plot, item, anchor, touch = false) {
   const sellNote = touch && item?.type === 'sell';
   const h = 46 + lines.length * lineH + (bl.length ? bl.length * 15 + 6 : 0) + (cost != null || sellNote ? 22 : 0);
   let x = anchor.x > 560 ? anchor.x - LAYOUT.menuR - 40 - w : anchor.x + LAYOUT.menuR + 40;
-  x = clamp(x, 6, 954 - w); const y = clamp(anchor.y - h / 2, 40, 530 - h);
+  x = clamp(x, 6, 954 - w); let y = clamp(anchor.y - h / 2, 40, 530 - h);
+  if (avoid && x < avoid.x + avoid.w && x + w > avoid.x && y < avoid.y + avoid.h + 6) y = Math.min(530 - h, avoid.y + avoid.h + 6);
   panel(g, x, y, w, h, 10);
   text(g, title, x + 10, y + 15, { size: 15 });
   text(g, sub, x + 10, y + 33, { size: 11, color: WOOD, weight: 700 });
@@ -298,7 +300,7 @@ export function drawHud(g, R, h) {
       coinGlyph(g, b.x + 16, cy + 9, 5); text(g, `+${Math.round(bonus)} early`, b.x + 25, cy + 10, { size: 11, color: '#3d7a25' });
       text(g, `${Math.ceil(view.countdown / 10)}s`, b.x + b.w - 10, cy, { size: 16, align: 'right', color: WOOD });
     }, { hot: hover === 'next' });
-    if (h.keys) text(g, 'N', b.x + b.w - 8, b.y - 2, { size: 10, align: 'right', color: PARCH, stroke: INK, lw: 3 });
+    if (h.keys) keyBadge(g, 'N', b.x + b.w - 12, b.y - 1, 9);
   }
 }
 function drawChevrons(g, x, y, n) {
@@ -348,15 +350,17 @@ export function drawPreview(g, R, view, now) {
 
 // ---------- targeting, rally drag ----------
 /** Touch only: the Cancel button beside the abilities while aiming or placing a flag (Esc or right-click elsewhere),
- *  with what to tap next. */
-export function drawTouchCancel(g, mode) {
+ *  with what to tap next and, for an ability, what it does (touch has no hover to read that from). */
+export function drawTouchCancel(g, mode, name = '', blurb = '') {
   const b = LAYOUT.cancel;
   button(g, b, (cx, cy) => {
     const x = b.x + 17; g.strokeStyle = BAD; g.lineWidth = 3; g.lineCap = 'round';
     g.beginPath(); g.moveTo(x - 5, cy - 5); g.lineTo(x + 5, cy + 5); g.moveTo(x + 5, cy - 5); g.lineTo(x - 5, cy + 5); g.stroke();
     text(g, 'Cancel', b.x + 30, cy + 1, { size: 14 });
   });
-  text(g, mode === 'target' ? 'Tap the road to cast' : 'Tap the road inside the ring', b.x + b.w + 12, b.y + b.h / 2 + 1, { size: 14, color: PARCH, stroke: INK, lw: 4 });
+  const x = b.x + b.w + 12, cy = b.y + b.h / 2 + 1;
+  text(g, mode === 'target' ? `${name}: tap the road to cast` : 'Tap the road inside the ring', x, blurb ? cy - 7 : cy, { size: 14, color: PARCH, stroke: INK, lw: 4 });
+  if (blurb) text(g, blurb, x, cy + 10, { size: 11, weight: 700, color: PARCH, stroke: INK, lw: 3 });
 }
 export function drawTarget(g, x, y, r, ok, label) {
   ring(g, x, y, r, ok ? RAIN : BAD, [6, 5], 1, ok ? '#5aa9e633' : '#d0453a22');
@@ -407,8 +411,9 @@ export function drawIntro(g, R, card, now, faded = false) {
 // A parchment strip under the top bar (numbered tip + the keyboard way to do it) plus a bouncing pointer at
 // the thing to use. The strip is click-through except its close button, which hides all tips for good.
 // When a step is done a short "Nice!" tick replaces it. The strip ends at x 636, clear of the top plot at
-// (670, 72), and starts no further left than `minX` (right of the next-wave preview).
-export function drawCoach(g, c, now, t0, okAt, reduced, minX = 0) {
+// (670, 72), and starts no further left than `minX` (right of the next-wave preview). `pointer` false draws the
+// strip alone.
+export function drawCoach(g, c, now, t0, okAt, reduced, minX = 0, pointer = true) {
   if (!c) {
     const k = (now - okAt) / 0.7; if (k >= 1) return null;
     g.save(); g.globalAlpha = 1 - k; panel(g, 430, 42, 100, 26, 13, '#e6f4d4', 2);
@@ -431,10 +436,12 @@ export function drawCoach(g, c, now, t0, okAt, reduced, minX = 0) {
   g.fillStyle = PARCH2; g.beginPath(); g.arc(cx, cy, 8, 0, Math.PI * 2); g.fill(); g.lineWidth = 2; g.strokeStyle = INK; g.stroke();
   g.beginPath(); g.moveTo(cx - 3.5, cy - 3.5); g.lineTo(cx + 3.5, cy + 3.5); g.moveTo(cx + 3.5, cy - 3.5); g.lineTo(cx - 3.5, cy + 3.5); g.stroke();
   // pointer at the target: a pulsing ring (plots) and a bouncing gold arrow
-  if (c.ring) { const p = reduced ? 0.5 : (now * 1.4) % 1; ring(g, c.ring.x, c.ring.y, c.ring.r + p * 10, GOLD, [], 0.9 * (1 - p) + 0.1); }
-  const bob = reduced ? 0 : Math.abs(Math.sin(now * 4)) * 7;
-  g.translate(c.x, c.y - bob); g.fillStyle = GOLD; g.strokeStyle = INK; g.lineWidth = 2.5; g.lineJoin = 'round';
-  g.beginPath(); g.moveTo(0, 0); g.lineTo(11, -12); g.lineTo(4, -12); g.lineTo(4, -24); g.lineTo(-4, -24); g.lineTo(-4, -12); g.lineTo(-11, -12); g.closePath(); g.fill(); g.stroke();
+  if (pointer) {
+    if (c.ring) { const p = reduced ? 0.5 : (now * 1.4) % 1; ring(g, c.ring.x, c.ring.y, c.ring.r + p * 10, GOLD, [], 0.9 * (1 - p) + 0.1); }
+    const bob = reduced ? 0 : Math.abs(Math.sin(now * 4)) * 7;
+    g.translate(c.x, c.y - bob); g.fillStyle = GOLD; g.strokeStyle = INK; g.lineWidth = 2.5; g.lineJoin = 'round';
+    g.beginPath(); g.moveTo(0, 0); g.lineTo(11, -12); g.lineTo(4, -12); g.lineTo(4, -24); g.lineTo(-4, -24); g.lineTo(-4, -12); g.lineTo(-11, -12); g.closePath(); g.fill(); g.stroke();
+  }
   g.restore();
   return { x, y, w, h, close: { x: cx, y: cy, r: 11 } };
 }

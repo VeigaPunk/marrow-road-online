@@ -4,6 +4,8 @@ A harvest-fair tower defence: garden folk build towers beside a winding dirt roa
 
 **[Play in the browser](https://veigapunk.github.io/marrow-road-online/)** · **[Download the Android app (APK)](https://github.com/VeigaPunk/marrow-road-online/releases/latest/download/marrow-road.apk)** · [Latest release](https://github.com/VeigaPunk/marrow-road-online/releases/latest)
 
+![The build ring open on a plot beside the road in wave 7, with the Moth Lantern's card, while scarecrow guards hold a column of pests](docs/marrow-road-build.png)
+
 ## How to play
 
 Pests march along the road from the left towards the fair on the right. Every pest that gets through costs lives; you start with 20, and the game is lost when they run out. Survive all fifteen waves, the last one led by the Great Caterpillar, and the fair is saved: one to three stars, depending on how many lives are left.
@@ -19,6 +21,8 @@ Pests march along the road from the left towards the fair on the right. Every pe
 
 Late in the game husk beetles crack into smaller beetles when they die, and a good shot sets off a chain.
 
+![The final wave at dusk: the Great Caterpillar on the road, a pumpkin shell bursting and a chain counter running](docs/marrow-road-boss.png)
+
 ### Controls
 
 | | Touch | Mouse | Keyboard |
@@ -31,6 +35,8 @@ Late in the game husk beetles crack into smaller beetles when they die, and a go
 | Sound | The button at the bottom right | The button at the bottom right | M |
 
 On a phone, turn it sideways: the road is a wide landscape stage. The first game shows four short tips; the cross on a tip hides them for good.
+
+The game is free, needs no account and sends nothing anywhere. Your best result, your sound and screen-shake settings and the tips you have seen are kept by your browser on your own device.
 
 ## Running it yourself
 
@@ -46,10 +52,12 @@ Useful address options: `?motion=reduce` turns off screen shake and pop-in motio
 ## Checks
 
 ```sh
-node design/harness/sim.mjs           # rules: three scripted games, self-tests, timing
+# rules: three scripted games, self-tests, timing
+node design/harness/sim.mjs
+
+# headless Chromium: mouse, keyboard, phone and touch sessions, reduced motion,
+# the Android download page; 0 console errors and 0 failed requests
 node design/harness/browser-smoke.mjs --base /marrow-road-online/
-                                      # headless Chromium: mouse, keyboard, phone and touch sessions,
-                                      # reduced motion, the Android download page; 0 console errors
 ```
 
 The browser check needs Chromium at `/usr/bin/chromium` and Playwright (`npm install -g playwright`). `design/verification.md` records what the checks covered and what they cannot judge.
@@ -65,6 +73,7 @@ Building it yourself is only for people changing the app. `android/` is the smal
 ## Credits and third-party
 
 - The game, its art, its sound effects and its music are original and made entirely in code for this game (Canvas 2D drawing in `src/render.js`, `src/fx.js` and `src/ui.js`; Web Audio synthesis in `src/audio.js`). It ships no images, fonts, recordings or third-party code. `design/assets.csv` lists every asset.
+- The two pictures in `docs/` are screenshots of the game running in a browser; the game itself does not load them.
 - The Android launcher icon is an original vector drawing made for the app.
 - The Android wrapper uses [AndroidX WebKit](https://developer.android.com/jetpack/androidx/releases/webkit) (Apache License 2.0) and is built with Gradle; `android/gradle/wrapper/` holds the Gradle wrapper (Apache License 2.0).
 - The browser checks use [Playwright](https://playwright.dev/) (Apache License 2.0); it is not part of the game or the app.
