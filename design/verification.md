@@ -1,6 +1,6 @@
 # Marrow Road — verification
 
-This file lists only checks that were run, with what they returned. Last run: 2026-12-06 (concept polish pass, below). The OpenGame gate results further down are from 2026-12-01 and have not been re-run on this pass's client; `logic.js` is byte-identical to the one they ran on.
+This file lists only checks that were run, with what they returned. Last run: 2026-12-06 (concept polish pass, below; the Android 1.0.1 finishing pass is recorded in `design/android-release-report.md`). The OpenGame gate results further down are from 2026-12-01 and have not been re-run on this pass's client; `logic.js` is byte-identical to the one they ran on.
 
 ## Concept polish pass (2026-12-06, local only)
 Changed: client, `src/ui.js`, `src/render.js`, `src/fx.js`, `src/content.js` (one How to Play line), `index.html`, `style.css`. `logic.js` was not touched (same SHA-256 as before the pass).
