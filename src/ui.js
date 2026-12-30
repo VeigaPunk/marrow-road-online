@@ -4,7 +4,9 @@
 import { COPY } from './content.js';
 
 export const INK = '#2b1d14', PARCH = '#f6e7c1', PARCH2 = '#e2c98f', WOOD = '#8a5a33',
-  GOOD = '#5fae3e', BAD = '#d0453a', GOLD = '#f2c230', RAIN = '#5aa9e6', GREY = '#cbb98d';
+  GOOD = '#5fae3e', BAD = '#d0453a', GOLD = '#f2c230', RAIN = '#5aa9e6', GREY = '#cbb98d',
+  // darker red/green for small text on parchment and price pills (GOOD/BAD stay for fills, icons and rings)
+  TEXT_BAD = '#a32b22', TEXT_GOOD = '#2b5c1a';
 
 // ---------- layout (logical stage pixels) ----------
 export const LAYOUT = {
@@ -61,7 +63,7 @@ function costPill(g, x, y, value, ok, prefix = '') {
   const w = g.measureText(s).width + 24;
   panel(g, x - w / 2, y - 9, w, 18, 9, ok ? PARCH : '#f0d3c9', 2);
   coinGlyph(g, x - w / 2 + 10, y, 5);
-  text(g, s, x - w / 2 + 18, y + 1, { size: 12, color: ok ? INK : BAD });
+  text(g, s, x - w / 2 + 18, y + 1, { size: 12, color: ok ? INK : TEXT_BAD });
 }
 function flagGlyph(g, x, y, s = 1, color = BAD) {
   g.save(); g.translate(x, y); g.scale(s, s); g.lineCap = 'round';
@@ -137,7 +139,9 @@ export function menuItems(view, plot) {
   return { center: c, items };
 }
 export function hitItem(menu, x, y) {
+  // icon circles first: an upper item's wide price pill hangs near the next icon (spec pill over rally's top)
   for (const it of menu.items) if (Math.hypot(x - it.x, y - it.y) <= LAYOUT.itemR + 4) return it;
+  for (const it of menu.items) if (it.cost != null && Math.abs(x - it.x) <= 26 && y >= it.y + 20 && y <= it.y + 42) return it;
   return null;
 }
 
@@ -205,8 +209,8 @@ export function drawStats(g, view, plot, item, anchor, touch = false, avoid = nu
   let yy = y + 52;
   for (const [k, v] of lines) { text(g, k, x + 10, yy, { size: 12, color: '#6b4a30', weight: 700 }); text(g, v, x + w - 10, yy, { size: 12, align: 'right' }); yy += lineH; }
   if (bl.length) { yy += 2; for (const l of bl) { text(g, l, x + 10, yy, { size: 12, weight: 600, color: '#4a3424' }); yy += 15; } }
-  if (cost != null) { yy += 4; costPill(g, x + 40, yy, cost, ok); if (!ok) text(g, 'Not enough coins', x + w - 10, yy, { size: 11, color: BAD, align: 'right' }); else if (touch) text(g, 'Tap again to buy', x + w - 10, yy, { size: 11, color: '#3d7a25', align: 'right' }); }
-  if (sellNote) text(g, 'Tap again to sell', x + 10, yy + 4, { size: 11, color: '#3d7a25' });
+  if (cost != null) { yy += 4; costPill(g, x + 40, yy, cost, ok); if (!ok) text(g, 'Not enough coins', x + w - 10, yy, { size: 12, color: TEXT_BAD, align: 'right' }); else if (touch) text(g, 'Tap again to buy', x + w - 10, yy, { size: 12, color: TEXT_GOOD, align: 'right' }); }
+  if (sellNote) text(g, 'Tap again to sell', x + 10, yy + 4, { size: 12, color: TEXT_GOOD });
 }
 
 export function drawRange(g, x, y, r, color = PARCH, alpha = 0.95) {
@@ -297,7 +301,7 @@ export function drawHud(g, R, h) {
     if (pulse) { g.save(); g.globalAlpha = 0.35 * pulse; g.fillStyle = GOLD; rr(g, b.x - 4, b.y - 4, b.w + 8, b.h + 8, 12); g.fill(); g.restore(); }
     button(g, b, (cx, cy) => {
       text(g, view.wave === 0 ? 'Start wave 1' : `Call wave ${view.wave + 1}`, b.x + 10, cy - 7, { size: 13 });
-      coinGlyph(g, b.x + 16, cy + 9, 5); text(g, `+${Math.round(bonus)} early`, b.x + 25, cy + 10, { size: 11, color: '#3d7a25' });
+      coinGlyph(g, b.x + 16, cy + 9, 5); text(g, `+${Math.round(bonus)} early`, b.x + 25, cy + 10, { size: 12, color: TEXT_GOOD });
       text(g, `${Math.ceil(view.countdown / 10)}s`, b.x + b.w - 10, cy, { size: 16, align: 'right', color: WOOD });
     }, { hot: hover === 'next' });
     if (h.keys) keyBadge(g, 'N', b.x + b.w - 12, b.y - 1, 9);
@@ -311,8 +315,9 @@ function drawChevrons(g, x, y, n) {
  *  (logical px) so they stay hittable when the stage is drawn small. */
 export function hudHit(view, x, y, slop = 0) {
   const L = LAYOUT;
-  if (inRect(L.speed, x, y, slop)) return 'speed';
-  if (inRect(L.pause, x, y, slop)) return 'pause';
+  // speed and pause get a taller band on small stages; their shared gap is split at x=899 so neither steals the other's taps
+  if (x >= L.speed.x - slop && x < 899 && y >= -slop && y <= 60 + slop) return 'speed';
+  if (x >= 899 && x <= L.pause.x + L.pause.w + slop && y >= -slop && y <= 60 + slop) return 'pause';
   if (view.countdown != null && view.wave < view.waveCount && inRect(L.next, x, y, slop)) return 'next';
   for (const a of L.abilities) if (Math.hypot(x - a.x, y - a.y) <= a.r + 2 + slop) return a.id;
   if (inRect(L.bar, x, y)) return 'bar';
@@ -326,7 +331,7 @@ export function drawPreview(g, R, view, now) {
     const groups = view.preview.groups, x = LAYOUT.preview.x, y = LAYOUT.preview.y;
     const w = 74 + groups.length * 50, hh = 36;
     panel(g, x, y, w, hh, 9);
-    text(g, view.preview.wave === view.waveCount ? 'BOSS' : `Wave ${view.preview.wave}`, x + 9, y + 12, { size: 12, color: view.preview.wave === view.waveCount ? BAD : WOOD });
+    text(g, view.preview.wave === view.waveCount ? 'BOSS' : `Wave ${view.preview.wave}`, x + 9, y + 12, { size: 12, color: view.preview.wave === view.waveCount ? TEXT_BAD : WOOD });
     text(g, view.countdown != null ? `${Math.ceil(view.countdown / 10)}s` : 'next', x + 9, y + 26, { size: 12 });
     groups.forEach((gr, i) => {
       const gx = x + 74 + i * 50;
@@ -392,11 +397,11 @@ export function drawIntro(g, R, card, now, faded = false) {
   panel(g, x, y, w, h, 12);
   g.fillStyle = PARCH2; g.beginPath(); g.arc(x + 46, y + h / 2, 32, 0, Math.PI * 2); g.fill(); g.strokeStyle = INK; g.lineWidth = 3; g.stroke();
   R.drawIcon(g, card.kind === 'husk' ? 'husk3' : card.kind, x + 46, y + h / 2, 46);
-  text(g, 'NEW PEST', x + 90, y + 14, { size: 10, color: BAD });
+  text(g, 'NEW PEST', x + 90, y + 14, { size: 12, color: TEXT_BAD });
   text(g, C.name, x + 90, y + 30, { size: 18 });
   const lines = wrap(g, C.card, w - 104, 12).slice(0, 2);
   lines.forEach((l, i) => text(g, l, x + 90, y + 50 + i * 14, { size: 12, weight: 600, color: '#4a3424' }));
-  text(g, C.tip, x + 90, y + 52 + lines.length * 14 + 2, { size: 11, weight: 700, color: '#3d7a25' });
+  text(g, C.tip, x + 90, y + 52 + lines.length * 14 + 2, { size: 11, weight: 700, color: TEXT_GOOD });
   if (card.held) text(g, 'Speed held at 1x while you read', x + w - 30, y + 14, { size: 10, weight: 700, color: WOOD, align: 'right' });
   // countdown sliver
   g.fillStyle = WOOD; g.fillRect(x + 12, y + h - 5, (w - 24) * Math.max(0, 1 - age / life), 2);
@@ -404,7 +409,7 @@ export function drawIntro(g, R, card, now, faded = false) {
   g.fillStyle = PARCH2; g.beginPath(); g.arc(cx, cy, 9, 0, Math.PI * 2); g.fill(); g.lineWidth = 2; g.strokeStyle = INK; g.stroke();
   g.beginPath(); g.moveTo(cx - 4, cy - 4); g.lineTo(cx + 4, cy + 4); g.moveTo(cx + 4, cy - 4); g.lineTo(cx - 4, cy + 4); g.stroke();
   g.restore();
-  return { x, y, w, h, close: { x: cx, y: cy, r: 11 }, done: kout >= 1 };
+  return { x, y, w, h, close: { x: cx, y: cy, r: 22 }, done: kout >= 1 };
 }
 
 // ---------- first-run coach ----------
@@ -419,7 +424,7 @@ export function drawCoach(g, c, now, t0, okAt, reduced, minX = 0, pointer = true
     g.save(); g.globalAlpha = 1 - k; panel(g, 430, 42, 100, 26, 13, '#e6f4d4', 2);
     g.strokeStyle = GOOD; g.lineWidth = 3.5; g.lineCap = 'round'; g.lineJoin = 'round';
     g.beginPath(); g.moveTo(446, 55); g.lineTo(451, 60); g.lineTo(460, 49); g.stroke();
-    text(g, 'Nice!', 492, 56, { size: 13, align: 'center', color: '#3d7a25' }); g.restore();
+    text(g, 'Nice!', 492, 56, { size: 13, align: 'center', color: TEXT_GOOD }); g.restore();
     return null;
   }
   const age = now - t0, kin = reduced ? 1 : Math.min(1, age / 0.25);
@@ -443,7 +448,7 @@ export function drawCoach(g, c, now, t0, okAt, reduced, minX = 0, pointer = true
     g.beginPath(); g.moveTo(0, 0); g.lineTo(11, -12); g.lineTo(4, -12); g.lineTo(4, -24); g.lineTo(-4, -24); g.lineTo(-4, -12); g.lineTo(-11, -12); g.closePath(); g.fill(); g.stroke();
   }
   g.restore();
-  return { x, y, w, h, close: { x: cx, y: cy, r: 11 } };
+  return { x, y, w, h, close: { x: cx, y: cy, r: 22 } };
 }
 export function drawBanner(g, b, now) {
   const age = now - b.t0, life = b.big ? 2.2 : 1.5; if (age > life) return false;

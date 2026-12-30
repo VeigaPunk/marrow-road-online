@@ -99,7 +99,7 @@ const TOWER_DATA = {
     ],
     specs: {
       cluster: { name: 'Seed Cluster', cost: 300, range: 160, damage: 55, cooldownTicks: 26, splash: 55, blurb: 'The shell bursts into four more seeds around the impact.', seeds: 4, seedDamage: 20, seedRadius: 30 },
-      syrup: { name: 'Syrup Patch', cost: 300, range: 160, damage: 55, cooldownTicks: 26, splash: 55, blurb: 'Leaves a sticky patch that slows and stings everything in it.', syrup: { r: 50, durationTicks: 40, slow: 0.5, dps: 8 } },
+      sticky: { name: 'Syrup Patch', cost: 300, range: 160, damage: 55, cooldownTicks: 26, splash: 55, blurb: 'Leaves a sticky patch that slows and stings everything in it.', syrup: { r: 50, durationTicks: 40, slow: 0.5, dps: 8 } },
     },
   },
 };
@@ -994,7 +994,7 @@ function resolveProjectiles(state, n) {
     if (p.kind === 'shell') {
       const splash = p.splash || 45;
       splashDamage(state, p.toX, p.toY, splash, p.damage, n, false, 'splash');
-      const sp = p.spec === 'syrup' ? TOWER_DATA.mortar.specs.syrup : null;
+      const sp = p.spec === 'sticky' ? TOWER_DATA.mortar.specs.sticky : null;
       if (sp && sp.syrup) {
         state.zones.push({ id: ++state.serial, kind: 'syrup', x: p.toX, y: p.toY, r: sp.syrup.r, untilTick: n + sp.syrup.durationTicks, nextPulseTick: n });
       }
@@ -1110,7 +1110,7 @@ const REF_WINDOWS = [
   { action: { type: 'specialize', plot: 3, spec: 'chain' }, from: 3410, to: 6631 },
   { action: { type: 'upgrade', plot: 4, level: 2 }, from: 2917, to: 5619 },
   { action: { type: 'upgrade', plot: 4, level: 3 }, from: 4162, to: 7510 },
-  { action: { type: 'specialize', plot: 4, spec: 'syrup' }, from: 4586, to: 7500 },
+  { action: { type: 'specialize', plot: 4, spec: 'sticky' }, from: 4586, to: 7500 },
   { action: { type: 'build', plot: 8, tower: 'scarecrow' }, from: 187, to: 687 },
   { action: { type: 'build', plot: 5, tower: 'lantern' }, from: 602, to: 1203 },
   { action: { type: 'build', plot: 9, tower: 'lantern' }, from: 901, to: 1602 },

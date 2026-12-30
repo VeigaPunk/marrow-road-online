@@ -84,5 +84,20 @@
   </div>
 </div>
 <p id="rotate-hint" aria-hidden="true"><i></i>Turn your phone sideways for a bigger road</p>
+<script>
+/* ES5 fallback for old WebViews that cannot load or parse the ES module below: explain and offer a reload. */
+(function () {
+  setTimeout(function () {
+    var loader = document.getElementById('loader'), tip = document.getElementById('loader-tip');
+    if (window.__omGame || !loader || loader.className.indexOf('failed') !== -1) return;
+    loader.className += ' failed';
+    if (tip) tip.textContent = 'The game could not start on this browser. Update Android System WebView in the Play Store (or your phone settings), then tap Reload or reopen the app.';
+    var btn = document.createElement('button');
+    btn.type = 'button'; btn.className = 'btn'; btn.textContent = 'Reload';
+    btn.onclick = function () { location.reload(); };
+    if (tip && tip.parentNode) tip.parentNode.appendChild(btn);
+  }, 12000);
+}());
+</script>
 <script type="module" src="./client.js"></script>
 </body></html>

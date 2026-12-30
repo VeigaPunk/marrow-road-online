@@ -33,7 +33,7 @@ import java.io.ByteArrayInputStream;
 /**
  * One full-screen landscape WebView showing the game's bundled web files at https://appassets.androidplatform.net/.
  *
- * Back first closes what is open in the game (the build ring, aiming, flag placing, the pause panel, How to Play),
+ * Back first closes what is open in the game (the build ring, aiming, flag placing or dragging, the pause panel, How to Play),
  * exactly as Esc does on a keyboard; with nothing open it sends the app to the background like Home. Leaving the app
  * hides the page, which pauses a running game and its music; the pause panel's Resume brings both back.
  */
@@ -47,7 +47,7 @@ public final class MainActivity extends Activity {
      * keydown handler does the closing, so Back and Esc can never disagree.
      */
     private static final String BACK = "(function(){try{var g=window.__omGame;if(!g)return 'leave';var s=g.getState(),u=s.ui||{};"
-            + "var open=s.screen==='how'||(s.screen==='game'&&(s.paused||u.mode==='menu'||u.mode==='target'||u.mode==='rallyPick'||u.menuPlot>=0));"
+            + "var open=s.screen==='how'||(s.screen==='game'&&(s.paused||u.mode==='menu'||u.mode==='target'||u.mode==='rallyPick'||u.mode==='drag'||u.menuPlot>=0));"
             + "if(!open)return 'leave';dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',code:'Escape'}));return 'closed';}"
             + "catch(e){return 'leave';}})()";
 

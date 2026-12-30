@@ -61,7 +61,7 @@ export const COPY = {
     volley: { name: 'Rapid Volley', blurb: 'A steady hail of peas, three times the old pace.' },
     sniper: { name: 'Long Shot', blurb: 'One huge pea, aimed at the toughest pest in reach.' },
     chain: { name: 'Arc Lantern', blurb: 'Light leaps to three more nearby pests.' },
-    glow: { name: 'Dim Glow', blurb: 'Slower shots, but every pest in range crawls.' },
+    glow: { name: 'Dim Glow', blurb: 'The lantern dims; everything near it wades through honeyed light.' },
     cluster: { name: 'Seed Cluster', blurb: 'Each shell bursts into a ring of seeds.' },
     sticky: { name: 'Syrup Patch', blurb: 'Leaves sticky syrup that slows and burns whoever walks it.' }
   },

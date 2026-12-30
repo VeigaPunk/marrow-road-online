@@ -38,7 +38,8 @@ html,body{margin:0;height:100%;overflow:hidden;background:#1d140d;color:#2b1d14;
 .keys{display:grid;grid-template-columns:auto auto auto auto;gap:3px 10px;margin:14px 0 0;font-size:12px;text-align:left;align-items:baseline}
 .keys dt{justify-self:end;background:#e2c98f;border:2px solid #2b1d14;border-radius:6px;padding:1px 6px;font-size:11px;font-weight:800}
 .keys dd{margin:0;color:#4a3424;font-weight:600}
-#loader.failed #loader-tip{color:#d0453a;max-width:300px;margin:0 auto}
+#loader.failed #loader-tip{color:#a32b22;max-width:300px;margin:0 auto}
+#loader.failed .btn{margin-top:10px}
 
 .btn{font-family:inherit;font-weight:800;font-size:17px;line-height:1;color:#2b1d14;background:#e2c98f;border:3px solid #2b1d14;border-radius:12px;
   padding:11px 20px;min-width:130px;cursor:pointer;box-shadow:0 4px 0 #2b1d14;transition:transform .08s ease,box-shadow .08s ease,background .12s}
