@@ -93,7 +93,8 @@ function coachMark(id) {
 }
 function coachSkip() { for (const s of COACH_STEPS) coach.done.add(s); store.set('coach', 'done'); coach.cur = null; audio.play('ui_click'); announce('Tips hidden.'); }
 // pests already introduced in any earlier run: a pest's first-ever card stays longer and holds 2x speed at 1x
-const seenPests = new Set(store.get('seen', []));
+const rawSeen = store.get('seen', []);
+const seenPests = new Set(Array.isArray(rawSeen) ? rawSeen.filter(x => typeof x === 'string') : []);
 
 function newGame() {
   ctx.tick = 0; ctx.now = 0;
@@ -264,8 +265,14 @@ function setScreen(s) {
   $('mute').hidden = s === 'loading';
   canvas.className = '';
 }
-function bestText() {
+function loadBest() {
   const b = store.get('best', null);
+  if (!b || typeof b !== 'object' || Array.isArray(b)) return null;
+  if (!Number.isInteger(b.stars) || b.stars < 0 || b.stars > 3 || !Number.isFinite(b.score) || !Number.isFinite(b.wave)) return null;
+  return b;
+}
+function bestText() {
+  const b = loadBest();
   if (!b) return 'No harvest saved yet.';
   return b.stars ? `Best: ${'★'.repeat(b.stars)}${'☆'.repeat(3 - b.stars)}  ·  ${b.score} points` : `Best: reached wave ${b.wave}`;
 }
@@ -279,14 +286,15 @@ function startGame(viaKeys) {
 }
 function setPaused(p) {
   if (screen !== 'game' || state.result) return;
-  paused = p; show(p ? 'paused' : null); audio.setPaused(p); if (p) closeMenu();
+  clearPauseArm();
+  paused = p; show(p ? 'paused' : null); audio.setPaused(p); if (p) { cancelDrag(); closeMenu(); }
   if (p) { syncShakeButton(); focusDom('resume'); } else canvas.focus({ preventScroll: true });
   announce(p ? 'Paused.' : 'Resumed.');
 }
 // programmatic focus for keyboard and screen-reader users (no ring after a mouse click: :focus-visible rules)
 function focusDom(id) { try { $(id)?.focus({ preventScroll: true }); } catch {} }
 function showResult() {
-  ui.resultAt = null;
+  ui.resultAt = null; cancelDrag();
   const win = state.result === 'win', stars = win ? state.stars : 0;
   $('result-title').textContent = win ? 'The fair is saved!' : 'The pests broke through';
   $('result-line').textContent = win ? COPY.results['win' + stars] : COPY.results.loss;
@@ -298,8 +306,8 @@ function showResult() {
   }
   const spans = $('stars').children;
   for (let i = 0; i < 3; i++) { spans[i].className = ''; spans[i].style.animationDelay = (0.25 + i * 0.3) + 's'; }
-  for (let i = 0; i < stars; i++) { spans[i].className = 'on'; setTimeout(() => audio.play('star', { chain: i * 2 }), 250 + i * 300); }
-  const prev = store.get('best', null), score = win ? state.score : 0;
+  for (let i = 0; i < stars; i++) { spans[i].className = 'on'; setTimeout(() => { if (screen === 'result') audio.play('star', { chain: i * 2 }); }, 250 + i * 300); }
+  const prev = loadBest(), score = win ? state.score : 0;
   const better = !prev || (win && (!prev.stars || stars > prev.stars || (stars === prev.stars && score > prev.score))) || (!win && !prev.stars && state.wave > prev.wave);
   if (better) store.set('best', { stars, score, wave: state.wave });
   $('result-best').textContent = better ? 'New best!' : bestText();
@@ -315,26 +323,35 @@ const S = () => view.static;
 function toStage(e) { const r = canvas.getBoundingClientRect(); return { x: (e.clientX - r.left) / r.width * W, y: (e.clientY - r.top) / r.height * H }; }
 function plotAt(x, y) { const s = S(); for (let i = 0; i < s.plots.length; i++) if (Math.hypot(x - s.plots[i].x, y - s.plots[i].y) <= s.plotRadius + 4) return i; return -1; }
 function flagAt(x, y) {
-  for (const t of state.towers) if (t && t.kind === 'scarecrow' && t.rally && Math.hypot(x - (t.rally.x + 5), y - (t.rally.y - 18)) <= 15) return t.plot;
+  const r = touchUI ? 24 : 15;
+  for (const t of state.towers) if (t && t.kind === 'scarecrow' && t.rally && Math.hypot(x - (t.rally.x + 5), y - (t.rally.y - 18)) <= r) return t.plot;
   return -1;
+}
+function cancelDrag() {
+  if (!ui.drag && ui.mode !== 'drag') return;
+  ui.drag = null;
+  if (ui.mode === 'drag') ui.mode = 'idle';
+  canvas.className = '';
 }
 function openMenu(plot) {
   if (ui.menuPlot === plot && ui.menu) return;
+  cancelDrag();
   ui.menuPlot = plot; ui.menuT = now; ui.closing = null; ui.mode = 'menu'; ui.menu = UI.menuItems(view, plot);
   audio.play('menu_open');
 }
 function closeMenu(silent) {
   if (ui.menu) { ui.closing = { plot: ui.menuPlot, menu: ui.menu, t0: now }; if (!silent) audio.play('menu_close'); }
+  cancelDrag();
   ui.menu = null; ui.menuPlot = -1; ui.hoverItem = null; if (ui.mode === 'menu' || ui.mode === 'rallyPick') ui.mode = 'idle';
 }
 function startTargeting(id) {
   if (screen !== 'game' || paused || state.result) return;
   const st = view.abilities[id];
   if (st.readyTick > view.tick) { audio.play('ui_deny'); announce(`${S().abilities[id].name} is not ready: ${Math.ceil((st.readyTick - view.tick) / 10)} seconds.`); return; }
-  closeMenu(true); ui.mode = 'target'; ui.targeting = id; audio.play('ui_click');
+  cancelDrag(); closeMenu(true); ui.mode = 'target'; ui.targeting = id; audio.play('ui_click');
   if (ui.kbd || !ui.mouse.inside) kbdCursorStart();
 }
-function cancelMode() { if (ui.mode === 'target') { ui.targeting = null; ui.mode = 'idle'; } else if (ui.menu) closeMenu(); else if (ui.mode === 'rallyPick') ui.mode = 'idle'; }
+function cancelMode() { if (ui.mode === 'drag') cancelDrag(); else if (ui.mode === 'target') { ui.targeting = null; ui.mode = 'idle'; } else if (ui.menu) closeMenu(); else if (ui.mode === 'rallyPick') ui.mode = 'idle'; }
 // touch players have no Esc or right-click: aiming and flag placing show a Cancel button beside the abilities
 const touchCancelShown = () => touchUI && !ui.kbd && (ui.mode === 'target' || ui.mode === 'rallyPick');
 function toggleSpeed() { speed = speed === 2 ? 1 : 2; audio.play('ui_click'); announce(`Speed ${speed}x.`); }
@@ -354,10 +371,11 @@ function placeAt(p) {
   }
 }
 // on small stages (phones) the HUD buttons get a few logical pixels of extra hit area (Fitts)
-const hudSlop = () => scale < 0.6 ? 6 : 0;
+const hudSlop = () => scale < 0.8 ? Math.round(8 * (0.8 - scale) / 0.8) + 4 : 0;
 // touch has no hover: the first tap on a ring item shows its card and range (`picked` is the item selected before
 // this tap; undefined for a mouse), a second tap on it buys. The rally item needs no confirmation.
-function pointerDown(p, button, picked) {
+function pointerDown(p, button, picked, pointerId) {
+  if (ui.drag && pointerId !== ui.drag.pointerId) return;
   if (screen !== 'game' || paused || state.result) return;
   audio.unlock();
   if (button === 2) { cancelMode(); return; }
@@ -374,18 +392,19 @@ function pointerDown(p, button, picked) {
     if (it) return doItem(it);
   }
   const flag = flagAt(p.x, p.y);
-  if (flag >= 0) { closeMenu(true); ui.mode = 'drag'; ui.drag = { plot: flag, x: p.x, y: p.y, sx: p.x, sy: p.y }; canvas.className = 'grab'; return; }
+  if (flag >= 0) { closeMenu(true); ui.mode = 'drag'; ui.drag = { plot: flag, x: p.x, y: p.y, sx: p.x, sy: p.y, pointerId }; canvas.className = 'grab'; return; }
   const plot = plotAt(p.x, p.y);
   if (plot >= 0) { if (ui.menuPlot === plot) closeMenu(); else { closeMenu(true); openMenu(plot); } return; }
   closeMenu();
 }
-function pointerUp(p) {
-  if (ui.mode !== 'drag' || !ui.drag) return;
+function pointerUp(p, pointerId) {
+  if (ui.mode !== 'drag' || !ui.drag || pointerId !== ui.drag.pointerId) return;
   const d = ui.drag; ui.drag = null; ui.mode = 'idle'; canvas.className = '';
   if (Math.hypot(p.x - d.sx, p.y - d.sy) < 6) { openMenu(d.plot); return; }
   if (!send({ type: 'rally', plot: d.plot, x: Math.round(p.x), y: Math.round(p.y) })) audio.play('ui_deny');
 }
-function pointerMove(p) {
+function pointerMove(p, pointerId) {
+  if (ui.drag && pointerId !== ui.drag.pointerId) return;
   // a real pointer move hands control back to the mouse (synthetic zero-distance moves do not)
   if (ui.kbd && Math.hypot(p.x - (ui.ptr?.x ?? -999), p.y - (ui.ptr?.y ?? -999)) > 2) ui.kbd = false;
   ui.ptr = { x: p.x, y: p.y };
@@ -404,9 +423,11 @@ function pointerMove(p) {
   const flag = flagAt(p.x, p.y);
   canvas.className = ui.mode === 'target' || ui.mode === 'rallyPick' ? 'target' : (hud && hud !== 'bar') || it || plot >= 0 || flag >= 0 ? 'pointer' : '';
 }
-canvas.addEventListener('pointerdown', e => { ui.kbd = false; const picked = e.pointerType === 'mouse' ? undefined : ui.hoverItem, p = toStage(e); pointerMove(p); canvas.setPointerCapture?.(e.pointerId); pointerDown(p, e.button, picked); });
-canvas.addEventListener('pointermove', e => pointerMove(toStage(e)));
-canvas.addEventListener('pointerup', e => pointerUp(toStage(e)));
+canvas.addEventListener('pointerdown', e => { if (ui.drag && e.pointerId !== ui.drag.pointerId) return; ui.kbd = false; const picked = e.pointerType === 'mouse' ? undefined : ui.hoverItem, p = toStage(e); pointerMove(p, e.pointerId); canvas.setPointerCapture?.(e.pointerId); pointerDown(p, e.button, picked, e.pointerId); });
+canvas.addEventListener('pointermove', e => pointerMove(toStage(e), e.pointerId));
+canvas.addEventListener('pointerup', e => pointerUp(toStage(e), e.pointerId));
+canvas.addEventListener('pointercancel', e => { if (ui.drag?.pointerId === e.pointerId) cancelDrag(); });
+canvas.addEventListener('lostpointercapture', e => { if (ui.drag?.pointerId === e.pointerId) cancelDrag(); });
 canvas.addEventListener('pointerleave', () => { if (ui.kbd) return; ui.mouse.inside = false; ui.hoverPlot = -1; });
 canvas.addEventListener('contextmenu', e => e.preventDefault());
 
@@ -538,8 +559,26 @@ $('how-play').addEventListener('click', e => startGame(e.detail === 0));
 $('how-open').addEventListener('click', () => { audio.unlock(); audio.play('ui_click'); fillHowList(); setScreen('how'); });
 $('how-back').addEventListener('click', () => { audio.play('ui_click'); setScreen('title'); });
 $('resume').addEventListener('click', () => setPaused(false));
-$('pause-restart').addEventListener('click', e => startGame(e.detail === 0));
-$('pause-menu').addEventListener('click', toTitle);
+// Restart and Main menu throw away a run that is never saved: arm on the first tap, act on the second within 3 s
+let pauseArm = null;
+function clearPauseArm() {
+  if (pauseArm) { clearTimeout(pauseArm.timer); pauseArm = null; }
+  $('pause-restart').textContent = 'Restart'; $('pause-menu').textContent = 'Main menu';
+}
+function confirmPauseClick(id, armedLabel, run) {
+  return e => {
+    if (!pauseArm || pauseArm.id !== id) {
+      clearPauseArm();
+      pauseArm = { id, timer: setTimeout(clearPauseArm, 3000) };
+      $(id).textContent = armedLabel;
+      return;
+    }
+    clearPauseArm();
+    run(e);
+  };
+}
+$('pause-restart').addEventListener('click', confirmPauseClick('pause-restart', 'Tap again to restart', e => startGame(e.detail === 0)));
+$('pause-menu').addEventListener('click', confirmPauseClick('pause-menu', 'Tap again to quit', () => toTitle()));
 $('again').addEventListener('click', e => startGame(e.detail === 0));
 $('result-menu').addEventListener('click', toTitle);
 
