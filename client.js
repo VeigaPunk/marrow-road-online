@@ -44,7 +44,7 @@ function resize() {
   $('ui-layer').style.transform = `scale(${scale})`;
   // small stages keep the corner mute button a usable size (Fitts): counter-scale it up to 2x. Grown past the
   // gap beside the next-wave button it would cover that button's right end, so there it sits just above it.
-  const boost = Math.max(1, Math.min(2.5, 48 / (30 * scale))), nx = UI.LAYOUT.next;
+  const boost = Math.max(1, Math.min(2, 0.8 / scale)), nx = UI.LAYOUT.next;
   $('ui-layer').style.setProperty('--boost', boost.toFixed(3));
   $('ui-layer').style.setProperty('--mute-bottom', (8 + 34 * boost > W - nx.x - nx.w - 4 ? H - nx.y + 10 : 8) + 'px');
   const cw = Math.round(W * scale * dpr), ch = Math.round(H * scale * dpr);
